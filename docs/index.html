@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-14";
+var APP_BUILD = "20261129-16";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -542,8 +542,10 @@ html[data-theme="dark"] #themeBtn .ic-moon{display:none}
 /* ===== Pembelian + Supplier (build 20261128-10) ===== */
 body[data-role="kasir"] nav.tabs button[data-page="pembelian"],
 body[data-role="kasir"] nav.tabs button[data-page="supplier"],
+body[data-role="kasir"] nav.tabs button[data-page="pengeluaran"],
 body[data-role="kasir"] .home-tile[data-goto="pembelian"],
-body[data-role="kasir"] .home-tile[data-goto="supplier"]{display:none}
+body[data-role="kasir"] .home-tile[data-goto="supplier"],
+body[data-role="kasir"] .home-tile[data-goto="pengeluaran"]{display:none}
 .purrow{display:flex; gap:8px; align-items:center; padding:8px 0; border-bottom:1px dashed var(--border)}
 .purrow .pn{flex:1; min-width:0; font-weight:600; font-size:14px}
 .purrow input{width:74px; padding:8px}
@@ -620,12 +622,14 @@ body[data-role="kasir"] nav.tabs button[data-page="laporan"],
 body[data-role="kasir"] nav.tabs button[data-page="analisa"],
 body[data-role="kasir"] nav.tabs button[data-page="pelanggan"],
 body[data-role="kasir"] nav.tabs button[data-page="piutang"],
+body[data-role="kasir"] nav.tabs button[data-page="pengeluaran"],
 body[data-role="kasir"] nav.tabs button[data-page="pengaturan"]{display:none}
 body[data-role="kasir"] .home-tile[data-goto="riwayat"],
 body[data-role="kasir"] .home-tile[data-goto="laporan"],
 body[data-role="kasir"] .home-tile[data-goto="analisa"],
 body[data-role="kasir"] .home-tile[data-goto="pelanggan"],
 body[data-role="kasir"] .home-tile[data-goto="piutang"],
+body[data-role="kasir"] .home-tile[data-goto="pengeluaran"],
 body[data-role="kasir"] .home-tile[data-goto="pengaturan"]{display:none}
 body[data-role="kasir"] .owner-only{display:none!important}
 body[data-role="kasir"] #drawerCats{display:none}
@@ -678,12 +682,14 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 .prow .meta{color:var(--muted); font-size:12.5px; margin-top:1px}
 .prow .qtyb{background:var(--accent); color:#fff; min-width:26px; height:26px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; padding:0 7px; flex:none}
 /* bar hijau melayang ala Kasir Pintar */
+#cartBackdrop{position:fixed; inset:0; background:rgba(10,16,40,.45); z-index:65; display:none}
+#cartBackdrop.show{display:block}
 #cartBar{position:fixed; left:12px; right:12px; bottom:12px; z-index:60; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; border:none; border-radius:999px; padding:14px 20px; font:inherit; font-weight:800; font-size:15.5px; display:none; align-items:center; justify-content:space-between; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer}
 #cartBar.show{display:flex}
 #cartClose{display:none}
 /* keranjang jadi lembar geser di HP */
 @media(max-width:1023px){
-  .kasir-layout .cartcard{position:fixed; left:0; right:0; bottom:0; top:auto; max-height:88vh; overflow-y:auto; z-index:70; border-radius:20px 20px 0 0; transform:translateY(105%); transition:transform .3s; margin:0}
+  .kasir-layout .cartcard{position:fixed; left:0; right:0; bottom:0; top:10px; max-height:none; overflow-y:auto; z-index:70; border-radius:20px 20px 0 0; transform:translateY(105%); transition:transform .3s; margin:0}
   .kasir-layout .cartcard.open{transform:none}
   #cartClose{display:inline-flex}
   main{padding-bottom:86px}
@@ -763,6 +769,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
   <div class="dsec">LAPORAN</div>
   <button data-page="laporan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span><span class="tl">Laporan Penjualan</span></button>
   <button data-page="analisa"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span class="tl">Analisa</span></button>
+  <button data-page="pengeluaran"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span><span class="tl">Pengeluaran</span></button>
   <button data-page="admin" id="navAdmin" style="display:none"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="tl">Admin</span></button>
   <div class="dsec">LAINNYA</div>
   <button data-page="langganan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span class="tl">Langganan</span></button>
@@ -791,6 +798,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <button class="home-tile" data-goto="supplier"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>Supplier</button>
       <button class="home-tile" data-goto="laporan"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Laporan</button>
       <button class="home-tile" data-goto="analisa"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>Analisa</button>
+      <button class="home-tile" data-goto="pengeluaran"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span>Pengeluaran</button>
       <button class="home-tile" data-goto="pengaturan"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>Pengaturan</button>
     </div>
     <div id="homeLow"></div>
@@ -836,6 +844,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
           <div class="totrow" style="margin-top:6px"><span>Sisa piutang</span><b id="ctDebt">Rp0</b></div>
         </div>
         <div id="cashBox">
+          <div class="totrow grand" style="margin-bottom:8px"><span>Total belanja</span><span id="ctTotalPay">Rp0</span></div>
           <div style="display:flex; align-items:center; justify-content:space-between"><label style="margin:0">Uang diterima</label><button type="button" id="cashReset" style="border:none; background:none; color:var(--accent); font-weight:700; font-size:13px; cursor:pointer; padding:2px 4px">↺ Reset</button></div>
           <input id="cashInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
           <div class="cashchips" id="cashChips">
@@ -863,6 +872,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     </div>
   </section>
 
+  <div id="cartBackdrop"></div>
   <button id="cartBar"><span id="cartBarInfo">0 Item</span><span>LANJUT ›</span></button>
 
   <nav id="bottomNav">
@@ -932,6 +942,17 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <div class="grid" id="supList" style="margin-top:12px"></div>
   </section>
 
+  <!-- ================= PENGELUARAN ================= -->
+  <section class="page" id="page-pengeluaran">
+    <div class="row wrap">
+      <h2 style="flex:1; margin:0">Pengeluaran</h2>
+      <button class="btn primary owner-only" id="addXpBtn">+ Tambah</button>
+    </div>
+    <div class="statgrid" id="xpSummary" style="margin-top:12px"></div>
+    <div style="margin-top:12px"><label>Bulan</label><input type="month" id="xpMonth"></div>
+    <div class="grid" id="xpList" style="margin-top:12px"></div>
+  </section>
+
   <!-- ================= LAPORAN ================= -->
   <section class="page" id="page-laporan">
     <h2>Laporan</h2>
@@ -949,6 +970,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <div class="card"><h3 style="margin-top:0">Arus Kas Masuk</h3><div id="repCash"></div></div>
       <div class="card"><h3 style="margin-top:0">Piutang</h3><div id="repDebt"></div></div>
       <div class="card"><h3 style="margin-top:0">Pembelian</h3><div id="repPur"></div></div>
+      <div class="card"><h3 style="margin-top:0">Pengeluaran</h3><div id="repExp"></div></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); margin-top:12px">
       <div class="card"><h3 style="margin-top:0">Per Metode Pembayaran</h3><div id="repByPay"></div></div>
@@ -1052,9 +1074,9 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <h3 style="margin-top:0">Langganan</h3>
       <p class="small muted" id="subStatus" style="margin:0 0 8px">Percobaan gratis — sisa 14 hari.</p>
       <div id="subBarWrap"><div id="subBar" style="width:100%"></div></div>
-      <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b><span>sekali bayar</span></span></button>
-      <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b><span>sekali bayar</span></span></button>
-      <button class="plancard planbtn best" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b><span>sekali bayar</span></span></button>
+      <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
+      <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
+      <button class="plancard planbtn best" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
       <div id="subPayBox" style="display:none; margin-top:10px">
         <p class="small muted" style="margin:0 0 8px">Bayar via transfer / QRIS ke admin, lalu kirim bukti.</p>
         <a class="btn primary block" id="subWaBtn" href="#" target="_blank" rel="noopener">Kirim Bukti via WhatsApp</a>
@@ -1079,9 +1101,9 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <img src="logo-full.png" alt="Kasir Onga" class="pwlogo">
     <h2>Masa Percobaan Berakhir</h2>
     <p id="pwMsg">Berlangganan untuk melanjutkan.</p>
-    <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b><span>sekali bayar</span></span></button>
-    <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b><span>sekali bayar</span></span></button>
-    <button class="plancard planbtn best" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b><span>sekali bayar</span></span></button>
+    <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
+    <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
+    <button class="plancard planbtn best" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
     <div class="pwsteps"><b>1 · Pilih paket</b><span>→</span><b>2 · Bayar</b><span>→</span><b>3 · Kirim bukti via WhatsApp</b></div>
     <a class="btn block" id="pwWaBtn" href="#" target="_blank" rel="noopener" style="display:none; margin-bottom:8px; background:#fff; color:var(--accent); font-weight:800">Kirim Bukti via WhatsApp</a>
     <button class="btn ghost block" id="pwDelete" style="color:#fca5a5; margin-top:12px; display:none">Hapus akun &amp; data saya</button>
@@ -1412,6 +1434,24 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
   </div>
 </div>
 
+<!-- ================= MODAL PENGELUARAN ================= -->
+<div class="modal" id="xpModal">
+  <div class="sheet">
+    <h2 id="xpTitle">Tambah Pengeluaran</h2>
+    <input type="hidden" id="xpId">
+    <label>Tanggal</label><input type="date" id="xpDate">
+    <label>Kategori</label>
+    <div class="catchips" id="xpCatChips"></div>
+    <input id="xpCat" placeholder="Ketik kategori sendiri bila tidak ada di atas" style="margin-top:8px">
+    <label>Nominal (Rp)</label><input id="xpAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+    <label>Catatan</label><input id="xpNote" placeholder="Mis. Gaji karyawan November">
+    <div class="grid" style="margin-top:16px">
+      <button class="btn primary block" id="xpSave">Simpan</button>
+      <button class="btn block" data-close>Batal</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= MODAL PEMBELIAN ================= -->
 <div class="modal" id="purModal">
   <div class="sheet">
@@ -1588,6 +1628,7 @@ let DB;
 try{ DB = JSON.parse(localStorage.getItem(LS_KEY)) || emptyData(); }catch(e){ DB = emptyData(); }
 if(!Array.isArray(DB.customers)) DB.customers = [];
 if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
+if(!Array.isArray(DB.expenses)) DB.expenses = [];
 if(!Array.isArray(DB.purchases)) DB.purchases = [];
 if(!DB._updatedAt) DB._updatedAt = Date.now();
 
@@ -1753,7 +1794,10 @@ function subscribeTenant(uid){
       DB = remote;
       DB.products = keepProds;
       if(!Array.isArray(DB.customers)) DB.customers = [];
+  if(!Array.isArray(DB.expenses)) DB.expenses = [];
       if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
+      if(!Array.isArray(DB.expenses)) DB.expenses = [];
+if(!Array.isArray(DB.expenses)) DB.expenses = [];
       if(!Array.isArray(DB.purchases)) DB.purchases = [];
       try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
       applyingRemote = false;
@@ -1877,14 +1921,16 @@ document.getElementById("bottomNav").addEventListener("click", e=>{
 });
 document.getElementById("homeStart").addEventListener("click", ()=>gotoPage("kasir"));
 document.querySelectorAll(".home-tile").forEach(t=>t.addEventListener("click", ()=>{
-  if(roleMode === "kasir" && ["riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier"].includes(t.dataset.goto)) return;
+  if(roleMode === "kasir" && ["riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","pengeluaran"].includes(t.dataset.goto)) return;
   gotoPage(t.dataset.goto);
 }));
-document.getElementById("cartBar").addEventListener("click", ()=>document.getElementById("cartCard").classList.add("open"));
-document.getElementById("cartClose").addEventListener("click", ()=>document.getElementById("cartCard").classList.remove("open"));
+function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); }
+document.getElementById("cartBar").addEventListener("click", ()=>cartSheet(true));
+document.getElementById("cartClose").addEventListener("click", ()=>cartSheet(false));
+document.getElementById("cartBackdrop").addEventListener("click", ()=>cartSheet(false));
 document.getElementById("tabs").addEventListener("click", e=>{
   const b = e.target.closest("button[data-page]"); if(!b) return;
-  if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan"].includes(b.dataset.page)) return;
+  if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(b.dataset.page)) return;
   gotoPage(b.dataset.page);
 });
 
@@ -2044,6 +2090,7 @@ function calcCart(){
   document.getElementById("ctSubtotal").textContent = rp(subtotal);
   document.getElementById("ctDiscount").textContent = "−"+rp(disc);
   document.getElementById("ctTotal").textContent = rp(total);
+  document.getElementById("ctTotalPay").textContent = rp(total);
   const cash = cashVal();
   document.getElementById("ctChange").textContent = rp(Math.max(0, cash-total));
   document.getElementById("cashBox").style.display = payMethod==="Tunai" ? "block" : "none";
@@ -3061,10 +3108,14 @@ function renderLaporan(){
   const labaBersih = Math.round(txs.reduce((s,t)=> s + t.items.reduce((a,it)=>a+(it.price-it.cost)*it.qty,0) * ratio(t), 0));
   const margin = omzet ? labaBersih / omzet * 100 : 0;
   const disc = txs.reduce((s,t)=>s+(t.discount||0),0);
+  const expList = (DB.expenses||[]).filter(e=>{ const d = todayStr(new Date(e.ts)); return d>=from && d<=to; });
+  const expTotal = xpSum(expList);
+  const labaNet = labaBersih - expTotal;
+  const marginNet = omzet ? labaNet / omzet * 100 : 0;
   document.getElementById("repStats").innerHTML = [
     ["Omzet", rp(omzet), growth === null ? "periode pertama" : `<span class="${growth>=0?"up":"down"}">${growth>=0?"▲":"▼"} ${Math.abs(growth).toFixed(0)}%</span> vs periode sebelumnya`],
     ["Transaksi", txs.length, ""],
-    ["Laba Bersih", rp(labaBersih), "margin " + margin.toFixed(0) + "%"],
+    ["Laba Bersih", rp(labaNet), "margin " + marginNet.toFixed(0) + "%"],
     ["Rata-rata / Transaksi", rp(txs.length? Math.round(omzet/txs.length) : 0), ""],
     ["Total Diskon", rp(disc), ""],
   ].map(([l,v,sub])=>`<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div>${sub?`<div class="sub">${sub}</div>`:""}</div>`).join("");
@@ -3086,7 +3137,8 @@ function renderLaporan(){
     <div class="plrow"><span>Diskon</span><b>−${rp(disc)}</b></div>
     <div class="plrow"><span>Pendapatan</span><b>${rp(omzet)}</b></div>
     <div class="plrow"><span>HPP (modal barang)</span><b>${rp(hpp)}</b></div>
-    <div class="plrow total"><span>Laba Bersih</span><span>${rp(labaBersih)} <span class="sub" style="color:var(--muted); font-weight:600">(margin ${margin.toFixed(0)}%)</span></span></div>`;
+    <div class="plrow"><span>Pengeluaran operasional</span><b>−${rp(expTotal)}</b></div>
+    <div class="plrow total"><span>Laba Bersih</span><span>${rp(labaNet)} <span class="sub" style="color:var(--muted); font-weight:600">(margin ${marginNet.toFixed(0)}%)</span></span></div>`;
   // arus kas masuk
   const cashIn = {};
   txs.forEach(t=>{ if(t.pay !== "Piutang") cashIn[t.pay] = (cashIn[t.pay]||0) + t.total; });
@@ -3103,7 +3155,8 @@ function renderLaporan(){
     `<div class="plrow"><span>Total Kas Masuk</span><b>${rp(totalKas)}</b></div>` +
     (purTunai?`<div class="plrow"><span>Pembelian tunai (keluar)</span><b>−${rp(purTunai)}</b></div>`:"") +
     (bayarHutang?`<div class="plrow"><span>Bayar hutang supplier (keluar)</span><b>−${rp(bayarHutang)}</b></div>`:"") +
-    `<div class="plrow total"><span>Kas Bersih</span><b>${rp(totalKas - purTunai - bayarHutang)}</b></div>`;
+    (expTotal?`<div class="plrow"><span>Pengeluaran operasional (keluar)</span><b>−${rp(expTotal)}</b></div>`:"") +
+    `<div class="plrow total"><span>Kas Bersih</span><b>${rp(totalKas - purTunai - bayarHutang - expTotal)}</b></div>`;
   const hutangAll = (DB.purchases||[]).reduce((s,p)=>s+purDebt(p),0);
   const overPur = (DB.purchases||[]).filter(p=>purDebt(p) > 0 && p.due && p.due < todayStr(new Date()));
   document.getElementById("repPur").innerHTML = `
@@ -3111,6 +3164,10 @@ function renderLaporan(){
     <div class="plrow"><span>Transaksi pembelian</span><b>${purInRange.length}</b></div>
     <div class="plrow"><span>Hutang supplier belum lunas</span><b>${rp(hutangAll)}</b></div>
     <div class="plrow"><span>Lewat tempo</span><b>${overPur.length} • ${rp(overPur.reduce((s,p)=>s+purDebt(p),0))}</b></div>`;
+  const expByCat = {};
+  expList.forEach(e=>{ const k = e.cat||"Lainnya"; expByCat[k] = (expByCat[k]||0) + (e.amt||0); });
+  document.getElementById("repExp").innerHTML = expList.length ?
+    Object.entries(expByCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>hbarHTML(k, v, expTotal)).join("") + `<div class="plrow total"><span>Total Pengeluaran</span><b>${rp(expTotal)}</b></div>` : "Tidak ada pengeluaran pada periode ini.";
   // piutang ringkasan
   const debtTxs = validTx().filter(t=>t.pay==="Piutang" && txDebt(t) > 0);
   const totalDebt = debtTxs.reduce((s,t)=>s+txDebt(t),0);
@@ -3376,6 +3433,7 @@ restoreFileEl.addEventListener("change", async ()=>{
   if(!Array.isArray(DB.held)) DB.held = [];
   if(!Array.isArray(DB.stockMoves)) DB.stockMoves = [];
   if(!Array.isArray(DB.customers)) DB.customers = [];
+  if(!Array.isArray(DB.expenses)) DB.expenses = [];
   DB.settings = Object.assign({}, DB.settings, keep, {splitV: 1});
   cart = [];
   save(); pushNow(); renderAll(); syncSettingsForm();
@@ -3396,7 +3454,69 @@ function renderBeranda(){
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
   const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : "";
 }
-function renderAll(){ renderBeranda(); renderKasir(); renderProduk(); renderRiwayat(); renderLaporan(); renderAnalisa(); renderPelanggan(); renderPiutang(); renderSupplier(); renderPembelian(); }
+/* ===== Pengeluaran operasional ===== */
+const XP_CATS = ["Gaji","Listrik","Air","Sewa","Transport","Kemasan","Internet","Perawatan","Lainnya"];
+function xpSum(list){ return list.reduce((s,e)=>s+(e.amt||0),0); }
+function renderPengeluaran(){
+  const ymEl = document.getElementById("xpMonth");
+  const now = new Date();
+  if(!ymEl.value) ymEl.value = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+  const ym = ymEl.value, yr = ym.slice(0,4);
+  const all = (DB.expenses||[]).slice().sort((a,b)=>b.ts-a.ts);
+  const monthList = all.filter(e=>todayStr(new Date(e.ts)).startsWith(ym));
+  const yearList = all.filter(e=>todayStr(new Date(e.ts)).startsWith(yr));
+  document.getElementById("xpSummary").innerHTML = [
+    ["Total Bulan Dipilih", rp(xpSum(monthList))],
+    ["Total Tahun " + yr, rp(xpSum(yearList))],
+  ].map(([l,v])=>`<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
+  document.getElementById("xpList").innerHTML = monthList.length ? monthList.map(e=>`
+    <div class="card">
+      <div class="row wrap"><b>${esc(e.cat||"Lainnya")}</b><span class="spacer"></span><b>${rp(e.amt||0)}</b></div>
+      <div class="small muted" style="margin-top:4px">${new Date(e.ts).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}${e.note?" • "+esc(e.note):""}</div>
+      <div class="row owner-only" style="margin-top:8px"><button class="btn sm" data-xedit="${e.id}">Edit</button><button class="btn sm red" data-xdel="${e.id}">Hapus</button></div>
+    </div>`).join("") : `<div class="empty card">Belum ada pengeluaran pada bulan ini.</div>`;
+}
+function renderXpChips(){
+  const cur = document.getElementById("xpCat").value.trim().toLowerCase();
+  document.getElementById("xpCatChips").innerHTML = XP_CATS.map(c=>`<button type="button" class="${c.toLowerCase()===cur?"on":""}" data-xcat="${c}">${c}</button>`).join("");
+}
+function openXpForm(id){
+  const e = id ? (DB.expenses||[]).find(x=>String(x.id)===String(id)) : null;
+  document.getElementById("xpTitle").textContent = e ? "Edit Pengeluaran" : "Tambah Pengeluaran";
+  document.getElementById("xpId").value = e ? e.id : "";
+  document.getElementById("xpDate").value = e ? todayStr(new Date(e.ts)) : todayStr(new Date());
+  document.getElementById("xpCat").value = e ? (e.cat||"") : "";
+  document.getElementById("xpAmt").value = e ? Number(e.amt||0).toLocaleString("id-ID") : "";
+  document.getElementById("xpNote").value = e ? (e.note||"") : "";
+  renderXpChips();
+  document.getElementById("xpModal").classList.add("open");
+}
+document.getElementById("addXpBtn").onclick = ()=>openXpForm();
+document.getElementById("xpMonth").addEventListener("change", renderPengeluaran);
+document.getElementById("xpCatChips").addEventListener("click", e=>{
+  const b = e.target.closest("[data-xcat]"); if(!b) return;
+  document.getElementById("xpCat").value = b.dataset.xcat; renderXpChips();
+});
+document.getElementById("xpCat").addEventListener("input", renderXpChips);
+document.getElementById("xpAmt").addEventListener("input", e=>{ const v = e.target.value.replace(/[^\d]/g,""); e.target.value = v ? Number(v).toLocaleString("id-ID") : ""; });
+document.getElementById("xpSave").onclick = ()=>{
+  const amt = parseInt((document.getElementById("xpAmt").value||"").replace(/[^\d]/g,""), 10) || 0;
+  if(amt <= 0){ dlgAlert("Isi nominal pengeluaran dulu."); return; }
+  const cat = document.getElementById("xpCat").value.trim() || "Lainnya";
+  const dv = document.getElementById("xpDate").value || todayStr(new Date());
+  const data = {ts: new Date(dv + "T12:00:00").getTime(), cat, amt, note: document.getElementById("xpNote").value.trim()};
+  if(!Array.isArray(DB.expenses)) DB.expenses = [];
+  const idv = document.getElementById("xpId").value;
+  if(idv){ const e = DB.expenses.find(x=>String(x.id)===idv); if(e) Object.assign(e, data); }
+  else DB.expenses.push(Object.assign({id: Date.now()}, data));
+  save(); closeModals(); renderPengeluaran(); renderLaporan();
+};
+document.getElementById("xpList").addEventListener("click", e=>{
+  const eb = e.target.closest("[data-xedit]"), db = e.target.closest("[data-xdel]");
+  if(eb) openXpForm(eb.dataset.xedit);
+  if(db){ const id = db.dataset.xdel; ownerGate("Hapus pengeluaran ini?").then(ok=>{ if(!ok) return; DB.expenses = (DB.expenses||[]).filter(x=>String(x.id)!==String(id)); save(); renderPengeluaran(); renderLaporan(); }); }
+});
+function renderAll(){ renderBeranda(); renderKasir(); renderProduk(); renderRiwayat(); renderLaporan(); renderAnalisa(); renderPelanggan(); renderPiutang(); renderSupplier(); renderPembelian(); renderPengeluaran(); }
 /* ---------- Ikatan gerbang masuk ---------- */
 document.getElementById("tabLogin").addEventListener("click", ()=>setAuthMode("login"));
 document.getElementById("tabRegister").addEventListener("click", ()=>setAuthMode("register"));
@@ -3549,7 +3669,7 @@ function applyRole(){
       if(el) el.style.display = "none";
     });
     const active = document.querySelector("nav.tabs button.active");
-    if(active && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan"].includes(active.dataset.page)){
+    if(active && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(active.dataset.page)){
       document.querySelector('button[data-page="kasir"]').click();
     }
   } else {
