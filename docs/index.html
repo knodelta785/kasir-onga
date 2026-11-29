@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-19";
+var APP_BUILD = "20261129-20";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1100,6 +1100,21 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <button class="btn block" id="admRefresh" style="margin-top:4px">Muat Ulang</button>
   </section>
 </main>
+
+
+<div class="modal" id="admEditModal">
+  <div class="sheet">
+    <h2>Atur Masa Aktif</h2>
+    <div id="admEditInfo" class="small" style="margin-bottom:8px"></div>
+    <label>Aktif sampai tanggal</label>
+    <input id="admEditDate" type="date">
+    <div class="grid" style="margin-top:16px">
+      <button class="btn primary block" id="admEditSave">Simpan</button>
+      <button class="btn block" id="admEditOff">Nonaktifkan</button>
+    </div>
+    <button class="btn block" id="admEditCancel" style="margin-top:8px">Batal</button>
+  </div>
+</div>
 
 <!-- ================= GERBANG MASUK / DAFTAR (MULTI-TOKO) ================= -->
 <div class="paywall" id="paywall">
@@ -3898,13 +3913,20 @@ let admAllRows = [];
 function renderAdmShops(){
   const shopBox = document.getElementById("admShopList"); if(!shopBox) return;
   const q = (document.getElementById("admSearch")?.value || "").toLowerCase();
-  const rows = admAllRows.filter(r=>!q || r.shop.toLowerCase().includes(q) || r.email.toLowerCase().includes(q));
-  shopBox.innerHTML = rows.length ? rows.map(r=>{ const st = shopStatusText(r);
+  const fmtD = ts => ts ? new Date(ts).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) : "-";
+  const groups = {};
+  admAllRows.forEach(r => { const key = r.email.includes("@") ? r.email.toLowerCase() : "uid:" + r.uid; (groups[key] = groups[key] || []).push(r); });
+  let cards = Object.values(groups).map(g => { const sorted = g.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0)); return {primary: sorted[0], others: sorted.slice(1)}; });
+  if(q) cards = cards.filter(c => c.primary.shop.toLowerCase().includes(q) || c.primary.email.toLowerCase().includes(q) || c.others.some(o => o.shop.toLowerCase().includes(q)));
+  cards.sort((a, b) => (b.primary.upd || 0) - (a.primary.upd || 0));
+  shopBox.innerHTML = cards.length ? cards.map(c => { const r = c.primary; const st = shopStatusText(r);
     const nowA = Date.now();
     const expiryA = (r.planUntil || 0) > 0 ? r.planUntil : (r.createdAt || nowA) + TRIAL_DAYS * SUB_DAY;
     const expDays = Math.floor((nowA - expiryA) / SUB_DAY);
-    const delFlag = st === "Berakhir" && expDays >= 30 ? `<div style="margin:0 0 6px"><span class="badge warn">⚠ Data dihapus ${new Date(expiryA + 40 * SUB_DAY).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"})}</span></div>` : "";
-    const metaA = `<div class="small muted">Dibuat ${r.createdAt ? new Date(r.createdAt).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) : "-"}${r.upd ? " • Aktif terakhir " + new Date(r.upd).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) : ""}</div>`;
+    const delFlag = st === "Berakhir" && expDays >= 30 ? `<div style="margin:0 0 6px"><span class="badge warn">\u26a0 Data dihapus ${fmtD(expiryA + 40 * SUB_DAY)}</span></div>` : "";
+    const metaA = `<div class="small muted">Dibuat ${fmtD(r.createdAt)}${r.upd ? " \u2022 Aktif terakhir " + fmtD(r.upd) : ""}</div>`;
+    const othersHtml = c.others.map(o => `<div class="small" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border)"><span class="muted">Dokumen lain: <b>${esc(o.shop)}</b> \u2022 Dibuat ${fmtD(o.createdAt)} \u2022 Aktif terakhir ${fmtD(o.upd)}</span> <button class="btn sm" style="color:var(--red)" data-adm="del" data-uid="${o.uid}">Hapus</button></div>`).join("");
+    const orphanDel = !c.others.length && !r.email.includes("@") ? `<div style="margin-top:8px"><button class="btn sm" style="color:var(--red)" data-adm="del" data-uid="${r.uid}">Hapus Dokumen</button></div>` : "";
     return `
       <div class="card" style="margin-bottom:10px">
         <b>${esc(r.shop)}</b><div class="small muted">${esc(r.email)}</div>
@@ -3916,6 +3938,11 @@ function renderAdmShops(){
           <button class="btn sm" data-adm="give" data-uid="${r.uid}" data-days="180">+6 Bln</button>
           <button class="btn sm" data-adm="give" data-uid="${r.uid}" data-days="365">+1 Thn</button>
         </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm block" data-adm="edit" data-uid="${r.uid}">Atur Tanggal Aktif</button>
+        </div>
+        ${othersHtml}
+        ${orphanDel}
       </div>`; }).join("") : '<p class="small muted">Tidak ditemukan.</p>';
 }
 document.getElementById("admSearch")?.addEventListener("input", renderAdmShops);
@@ -3964,11 +3991,55 @@ async function adminGive(uid, days, clearReq){
     loadAdmin();
   }catch(e){ dlgAlert("Gagal: " + authErrText(e)); }
 }
+let admEditUid = null;
+function openAdmEdit(uid){
+  const r = admAllRows.find(x => x.uid === uid); if(!r) return;
+  admEditUid = uid;
+  document.getElementById("admEditInfo").innerHTML = "<b>" + esc(r.shop) + "</b><br>" + esc(r.email) + "<br>Status: " + esc(shopStatusText(r));
+  const d = (r.planUntil || 0) > Date.now() ? new Date(r.planUntil) : new Date(Date.now() + 30 * SUB_DAY);
+  document.getElementById("admEditDate").value = todayStr(d);
+  document.getElementById("admEditModal").classList.add("open");
+}
+async function admEditSave(off){
+  if(!admEditUid) return;
+  let ts;
+  if(off) ts = Date.now() - 1000;
+  else {
+    const v = document.getElementById("admEditDate").value;
+    if(!v){ dlgAlert("Pilih tanggal dulu."); return; }
+    ts = new Date(v + "T23:59:59").getTime();
+  }
+  try{
+    await fbDb.collection("toko").doc(admEditUid).update({"settings.planUntil": ts, _updatedAt: Date.now()});
+    document.getElementById("admEditModal").classList.remove("open");
+    dlgAlert(off ? "Langganan dinonaktifkan." : "Masa aktif diperbarui.");
+    loadAdmin();
+  }catch(e){ dlgAlert("Gagal: " + authErrText(e)); }
+}
+async function adminDeleteDoc(uid){
+  try{
+    const ref = fbDb.collection("toko").doc(uid);
+    const snap = await ref.collection("produk").get();
+    const docs = snap.docs;
+    for(let i = 0; i < docs.length; i += 400){ const b = fbDb.batch(); docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+    await ref.delete();
+    dlgAlert("Dokumen dihapus.");
+    loadAdmin();
+  }catch(e){ dlgAlert("Gagal: " + authErrText(e)); }
+}
+document.getElementById("admEditSave").addEventListener("click", ()=>admEditSave(false));
+document.getElementById("admEditOff").addEventListener("click", ()=>{ dlgConfirm("Nonaktifkan langganan toko ini?", "Nonaktifkan").then(ok => { if(ok) admEditSave(true); }); });
+document.getElementById("admEditCancel").addEventListener("click", ()=>document.getElementById("admEditModal").classList.remove("open"));
 document.getElementById("page-admin").addEventListener("click", e=>{
   const b = e.target.closest("[data-adm]"); if(!b) return;
   const uid = b.dataset.uid;
   if(b.dataset.adm === "approve") adminGive(uid, parseInt(b.dataset.days, 10), true);
   else if(b.dataset.adm === "give") adminGive(uid, parseInt(b.dataset.days, 10), false);
+  else if(b.dataset.adm === "edit") openAdmEdit(uid);
+  else if(b.dataset.adm === "del"){
+    const rr = admAllRows.find(x => x.uid === uid);
+    dlgConfirm("Hapus dokumen \"" + (rr ? rr.shop : uid) + "\" permanen? Semua data di dokumen ini hilang.", "Hapus").then(ok => { if(ok) adminDeleteDoc(uid); });
+  }
   else if(b.dataset.adm === "reject"){
     dlgConfirm("Tolak permintaan ini?", "Tolak").then(async ok=>{
       if(!ok) return;
