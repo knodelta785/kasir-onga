@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-23";
+var APP_BUILD = "20261129-24";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -3401,9 +3401,13 @@ function pinSyncDots(){
 }
 document.getElementById("pinPad").addEventListener("click", e=>{
   const b = e.target.closest("[data-key]"); if(!b) return;
-  const inp = document.getElementById(pinTarget);
-  if(b.dataset.key === "del") inp.value = inp.value.slice(0, -1);
+  let inp = document.getElementById(pinTarget);
+  if(b.dataset.key === "del"){
+    if(pinMode === "set" && pinTarget === "pin2" && inp.value.length === 0){ pinTarget = "pin1"; inp = document.getElementById("pin1"); }
+    inp.value = inp.value.slice(0, -1);
+  }
   else if(inp.value.length < 6) inp.value += b.dataset.key;
+  if(pinMode === "set" && pinTarget === "pin1" && document.getElementById("pin1").value.length >= 6) pinTarget = "pin2";
   pinSyncDots();
 });
 document.getElementById("pinNext").addEventListener("click", ()=>{ pinTarget = "pin2"; pinSyncDots(); });
