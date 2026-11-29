@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-25";
+var APP_BUILD = "20261129-26";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -624,6 +624,7 @@ body[data-role="kasir"] nav.tabs button[data-page="analisa"],
 body[data-role="kasir"] nav.tabs button[data-page="pelanggan"],
 body[data-role="kasir"] nav.tabs button[data-page="piutang"],
 body[data-role="kasir"] nav.tabs button[data-page="pengeluaran"],
+body[data-role="kasir"] nav.tabs button[data-page="langganan"],
 body[data-role="kasir"] nav.tabs button[data-page="pengaturan"]{display:none}
 body[data-role="kasir"] .home-tile[data-goto="riwayat"],
 body[data-role="kasir"] .home-tile[data-goto="laporan"],
@@ -3910,7 +3911,9 @@ async function requestPlan(days, label, price){
   if(!await dlgConfirm("Minta paket " + label + " — " + rp(price) + "?", "Minta Paket")) return;
   DB.settings.subRequest = {plan: label, days: days, price: price, ts: Date.now()};
   save(); pushNow(); renderSub();
-  dlgAlert("Permintaan terkirim. Bayar, lalu kirim bukti via WhatsApp.");
+  const msg = "Hallo Kasir Onga, saya ingin berlangganan untuk paket " + label + " (" + rp(price) + "). Bukti transfer akan saya kirimkan sebentar lagi.\nToko: " + (DB.settings.shopName || "Toko") + " (" + (currentUser.email || "-") + ")";
+  window.open("https://wa.me/" + ADMIN_WA + "?text=" + encodeURIComponent(msg), "_blank");
+  dlgAlert("Permintaan tercatat — lanjutkan di WhatsApp.");
 }
 document.addEventListener("click", e=>{
   const b = e.target.closest(".planbtn");
