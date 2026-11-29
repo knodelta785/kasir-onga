@@ -2,7 +2,7 @@
   "apkUrl": "https://github.com/knodelta785/kasir-onga/releases/latest/download/kasir-onga.apk",
   "latestVersionCode": 4,
   "message": "Ada versi baru Kasir Onga. Ketuk Perbarui untuk mengunduh versi terbaru.",
-  "minVersionCode": 2,
+  "minVersionCode": 4,
   "versionName": "1.1.2",
-  "webBuild": "20261129-33"
+  "webBuild": "20261129-34"
 }

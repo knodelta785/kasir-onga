@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-33";
+var APP_BUILD = "20261129-34";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1851,6 +1851,22 @@ async function refreshSub(){
 }
 window.addEventListener("online", refreshSub);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshSub(); });
+/* Cek build baru setiap aplikasi kembali ke depan / internet tersambung:
+   muat ulang otomatis ke build terbaru (dilewati bila keranjang terisi). */
+async function checkBuildUpdate(){
+  try{
+    if(typeof cart !== "undefined" && cart && cart.length) return;
+    const r = await fetch("version.json", {cache: "no-store"});
+    if(!r.ok) return;
+    const v = await r.json();
+    if(v && v.webBuild && v.webBuild !== APP_BUILD){
+      try{ if(sessionStorage.getItem("ongaBuild") === v.webBuild) return; sessionStorage.setItem("ongaBuild", v.webBuild); }catch(e){}
+      location.replace(location.pathname + "?v=" + v.webBuild);
+    }
+  }catch(e){}
+}
+window.addEventListener("online", checkBuildUpdate);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkBuildUpdate(); });
 
 async function initProds(legacy){
   if(!fbProdCol) return;
