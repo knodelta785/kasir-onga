@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-17";
+var APP_BUILD = "20261129-18";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -180,8 +180,9 @@ html[data-theme="dark"] .authok{background:#17352a; color:#7ee2ae}
 html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bottom-color:#92400e}
 .authgate label{margin:0 0 5px}
 .field{position:relative; margin-bottom:12px}
-.field svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:19px; height:19px; stroke:var(--muted); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
+.field > svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:19px; height:19px; stroke:var(--muted); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
 .field input{padding-left:40px; border-radius:12px}
+#authPass, #authPass2{padding-right:48px}
 .field input:disabled{opacity:.55}
 #authSubmit{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); border:none; color:#fff; border-radius:14px; box-shadow:0 10px 22px color-mix(in srgb, var(--accent) 45%, transparent)}
 .authgate .field input{height:52px; font-size:16px}
@@ -657,6 +658,9 @@ nav.tabs.open{transform:none}
 nav.tabs .dhead{padding:18px 16px 12px; border-bottom:1px solid var(--border)}
 nav.tabs .dhead .dshop{font-weight:800; font-size:17px; margin-top:8px}
 nav.tabs .dhead .dmail{color:var(--muted); font-size:12.5px}
+.dsub{display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#dcfce7; color:#15803d}
+.dsub.warn{background:#fef3c7; color:#92400e}
+.dsub.bad{background:#fee2e2; color:#b91c1c}
 nav.tabs .dsec{padding:14px 16px 4px; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--muted)}
 nav.tabs button{display:flex; flex-direction:row; flex:none; justify-content:flex-start; align-items:center; gap:12px; width:100%; padding:11px 16px; border:none; background:none; font:inherit; font-size:15px; color:var(--text); cursor:pointer; text-align:left; border-radius:0}
 nav.tabs button .ti{font-size:19px; width:26px; text-align:center}
@@ -753,6 +757,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <img class="brandlogo" src="logo.png" alt="" style="width:44px; height:44px; border-radius:10px">
     <div class="dshop" id="drawerShop">Kasir Onga</div>
     <div class="dmail" id="drawerMail"></div>
+    <div><span class="dsub" id="drawerSub"></span></div>
   </div>
   <button data-page="beranda" class="active"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="tl">Beranda</span></button>
   <div class="dsec">TRANSAKSI</div>
@@ -1073,6 +1078,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <div class="card" id="subCard" style="max-width:560px">
       <h3 style="margin-top:0">Langganan</h3>
       <p class="small muted" id="subStatus" style="margin:0 0 8px">Percobaan gratis — sisa 14 hari.</p>
+      <p class="small" id="subWarn" style="display:none; color:var(--red); font-weight:600; margin:0 0 8px"></p>
       <div id="subBarWrap"><div id="subBar" style="width:100%"></div></div>
       <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
       <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
@@ -3847,6 +3853,21 @@ function renderSub(){
   if(pwWa){ pwWa.style.display = req ? "" : "none"; if(req) setWaLink(pwWa, req); }
   const del = document.getElementById("pwDelete");
   if(del) del.style.display = currentUser ? "" : "none";
+  const fmtD = ts => new Date(ts).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"});
+  const dsb = document.getElementById("drawerSub");
+  if(dsb){
+    if(info.state === "aktif"){ dsb.textContent = "Aktif s/d " + fmtD(info.until); dsb.className = "dsub"; }
+    else if(req){ dsb.textContent = "Menunggu pembayaran"; dsb.className = "dsub warn"; }
+    else if(info.state === "trial"){ dsb.textContent = "Trial — sisa " + info.daysLeft + " hari"; dsb.className = "dsub warn"; }
+    else { dsb.textContent = "Langganan berakhir"; dsb.className = "dsub bad"; }
+  }
+  const sw = document.getElementById("subWarn");
+  if(info.state === "berakhir"){
+    const expiry = (DB.settings.planUntil || 0) > 0 ? DB.settings.planUntil : (DB.settings.createdAt || Date.now()) + TRIAL_DAYS * SUB_DAY;
+    const delTxt = "Data toko akan dihapus pada " + fmtD(expiry + 40 * SUB_DAY) + " bila tidak diperpanjang.";
+    if(sw){ sw.textContent = "⚠ Langganan berakhir sejak " + fmtD(expiry) + ". " + delTxt; sw.style.display = ""; }
+    if(pwMsg && !req) pwMsg.textContent = "Berlangganan untuk melanjutkan. " + delTxt;
+  } else if(sw) sw.style.display = "none";
 }
 async function requestPlan(days, label, price){
   if(!currentUser){ dlgAlert("Masuk dulu untuk berlangganan."); return; }
@@ -3878,10 +3899,18 @@ function renderAdmShops(){
   const shopBox = document.getElementById("admShopList"); if(!shopBox) return;
   const q = (document.getElementById("admSearch")?.value || "").toLowerCase();
   const rows = admAllRows.filter(r=>!q || r.shop.toLowerCase().includes(q) || r.email.toLowerCase().includes(q));
-  shopBox.innerHTML = rows.length ? rows.map(r=>{ const st = shopStatusText(r); return `
+  shopBox.innerHTML = rows.length ? rows.map(r=>{ const st = shopStatusText(r);
+    const nowA = Date.now();
+    const expiryA = (r.planUntil || 0) > 0 ? r.planUntil : (r.createdAt || nowA) + TRIAL_DAYS * SUB_DAY;
+    const expDays = Math.floor((nowA - expiryA) / SUB_DAY);
+    const delFlag = st === "Berakhir" && expDays >= 30 ? `<div style="margin:0 0 6px"><span class="badge warn">⚠ Data dihapus ${new Date(expiryA + 40 * SUB_DAY).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"})}</span></div>` : "";
+    const metaA = `<div class="small muted">Dibuat ${r.createdAt ? new Date(r.createdAt).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) : "-"}${r.upd ? " • Aktif terakhir " + new Date(r.upd).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) : ""}</div>`;
+    return `
       <div class="card" style="margin-bottom:10px">
         <b>${esc(r.shop)}</b><div class="small muted">${esc(r.email)}</div>
+        ${metaA}
         <div style="margin:6px 0"><span class="badge ${st.startsWith("Berakhir") ? "warn" : ""}">${esc(st)}</span></div>
+        ${delFlag}
         <div class="row">
           <button class="btn sm" data-adm="give" data-uid="${r.uid}" data-days="30">+1 Bln</button>
           <button class="btn sm" data-adm="give" data-uid="${r.uid}" data-days="180">+6 Bln</button>
@@ -3905,7 +3934,7 @@ async function loadAdmin(){
     const rows = [];
     snap.forEach(d=>{
       const s = (d.data() || {}).settings || {};
-      rows.push({uid: d.id, shop: s.shopName || "Toko", email: s.ownerEmail || "(belum tercatat)", createdAt: s.createdAt || 0, planUntil: s.planUntil || 0, req: s.subRequest || null});
+      rows.push({uid: d.id, shop: s.shopName || "Toko", email: s.ownerEmail || "(belum tercatat)", createdAt: s.createdAt || 0, planUntil: s.planUntil || 0, req: s.subRequest || null, upd: (d.data() || {})._updatedAt || 0});
     });
     const reqs = rows.filter(r=>r.req);
     reqBox.innerHTML = reqs.length ? reqs.map(r=>`
