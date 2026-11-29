@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-26";
+var APP_BUILD = "20261129-27";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1084,6 +1084,11 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
       <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
       <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
+      <div class="row" style="margin-top:2px">
+        <input id="vCode" type="text" placeholder="Kode voucher" autocomplete="off" style="flex:1; text-transform:uppercase">
+        <button class="btn" id="vApply" style="flex:none">Pakai</button>
+      </div>
+      <p class="small" id="vMsg" style="display:none; margin:6px 0 0; font-weight:600"></p>
       <div id="subPayBox" style="display:none; margin-top:10px">
         <p class="small muted" style="margin:0 0 8px">Bayar via transfer / QRIS ke admin, lalu kirim bukti.</p>
         <a class="btn primary block" id="subWaBtn" href="#" target="_blank" rel="noopener">Kirim Bukti via WhatsApp</a>
@@ -1095,6 +1100,38 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <h2 style="margin:4px 0 12px">Admin Langganan</h2>
     <h3 style="margin:0 0 8px">Permintaan Masuk</h3>
     <div id="admReqList"><p class="small muted">Memuat…</p></div>
+    <h3 style="margin:18px 0 8px">Harga Paket &amp; Voucher</h3>
+    <div class="card" style="max-width:560px">
+      <div class="row" style="align-items:flex-end; margin-bottom:8px">
+        <div style="flex:1"><label>1 Bulan — Harga (Rp)</label><input id="admP30" type="number" min="0"></div>
+        <div style="width:92px; flex:none"><label>Diskon %</label><input id="admD30" type="number" min="0" max="90"></div>
+        <div style="width:112px; flex:none; text-align:right"><label>Jadi</label><div id="admF30" style="font-weight:800">Rp50.000</div></div>
+      </div>
+      <div class="row" style="align-items:flex-end; margin-bottom:8px">
+        <div style="flex:1"><label>6 Bulan — Harga (Rp)</label><input id="admP180" type="number" min="0"></div>
+        <div style="width:92px; flex:none"><label>Diskon %</label><input id="admD180" type="number" min="0" max="90"></div>
+        <div style="width:112px; flex:none; text-align:right"><label>Jadi</label><div id="admF180" style="font-weight:800">Rp250.000</div></div>
+      </div>
+      <div class="row" style="align-items:flex-end; margin-bottom:10px">
+        <div style="flex:1"><label>1 Tahun — Harga (Rp)</label><input id="admP365" type="number" min="0"></div>
+        <div style="width:92px; flex:none"><label>Diskon %</label><input id="admD365" type="number" min="0" max="90"></div>
+        <div style="width:112px; flex:none; text-align:right"><label>Jadi</label><div id="admF365" style="font-weight:800">Rp450.000</div></div>
+      </div>
+      <button class="btn primary block" id="admPriceSave">Simpan Harga</button>
+      <hr style="border:none; border-top:1px solid var(--border); margin:14px 0">
+      <label>Kode voucher baru</label>
+      <div class="row">
+        <input id="admVCode" type="text" placeholder="Kode, mis. HEMAT10" autocomplete="off" style="flex:1; text-transform:uppercase">
+        <select id="admVType" style="width:110px; flex:none"><option value="pct">Persen %</option><option value="rp">Rupiah</option></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="admVValue" type="number" min="0" placeholder="Nilai potongan" style="flex:1">
+        <input id="admVUntil" type="date" style="flex:1">
+      </div>
+      <p class="small muted" style="margin:6px 0 8px">Tanggal dikosongkan = tanpa batas waktu.</p>
+      <button class="btn block" id="admVAdd">Tambah Voucher</button>
+      <div id="admVList" style="margin-top:6px"></div>
+    </div>
     <h3 style="margin:18px 0 8px">Semua Toko</h3>
     <input id="admSearch" type="search" placeholder="🔍 Cari toko atau email…" style="margin-bottom:10px; max-width:560px">
     <div id="admShopList"><p class="small muted">Memuat…</p></div>
@@ -1126,6 +1163,11 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
     <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
     <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
+    <div class="row" style="margin:2px 0 8px">
+      <input id="pwVCode" type="text" placeholder="Kode voucher" autocomplete="off" style="flex:1; text-transform:uppercase">
+      <button class="btn" id="pwVApply" style="flex:none; background:#fff; color:var(--accent); font-weight:800">Pakai</button>
+    </div>
+    <p class="small" id="pwVMsg" style="display:none; margin:0 0 8px; font-weight:700"></p>
     <div class="pwsteps"><b>1 · Pilih paket</b><span>→</span><b>2 · Bayar</b><span>→</span><b>3 · Kirim bukti via WhatsApp</b></div>
     <a class="btn block" id="pwWaBtn" href="#" target="_blank" rel="noopener" style="display:none; margin-bottom:8px; background:#fff; color:var(--accent); font-weight:800">Kirim Bukti via WhatsApp</a>
     <button class="btn ghost block" id="pwDelete" style="color:#fca5a5; margin-top:12px; display:none">Hapus akun &amp; data saya</button>
@@ -1789,7 +1831,7 @@ function initFirebase(){
     firebase.auth().onAuthStateChanged(user=>{
       currentUser = user || null;
       updateAccountUI();
-      if(user){ hideAuthGate(); subscribeTenant(user.uid); if(DB.settings.ownerEmail !== user.email){ DB.settings.ownerEmail = user.email; save(); } }
+      if(user){ hideAuthGate(); subscribeTenant(user.uid); loadPricing(); if(DB.settings.ownerEmail !== user.email){ DB.settings.ownerEmail = user.email; save(); } }
       else{
         if(fbUnsub){ fbUnsub(); fbUnsub = null; }
         if(fbProdUnsub){ fbProdUnsub(); fbProdUnsub = null; }
@@ -3862,7 +3904,7 @@ const ADMIN_WA = "6281288246154";
 function isAdmin(){ return !!(currentUser && currentUser.email === ADMIN_EMAIL); }
 function setWaLink(a, req){
   if(!a) return;
-  const msg = "Halo Admin Kasir Onga, saya " + (DB.settings.shopName || "Toko") + " (" + (currentUser ? currentUser.email : "-") + ") sudah bayar paket " + req.plan + " " + rp(req.price) + ". Mohon diaktifkan.";
+  const msg = "Halo Admin Kasir Onga, saya " + (DB.settings.shopName || "Toko") + " (" + (currentUser ? currentUser.email : "-") + ") sudah bayar paket " + req.plan + " " + rp(req.price) + (req.voucher ? " (voucher " + req.voucher + ")" : "") + ". Mohon diaktifkan.";
   a.href = "https://wa.me/" + ADMIN_WA + "?text=" + encodeURIComponent(msg);
 }
 function renderSub(){
@@ -3906,12 +3948,143 @@ function renderSub(){
     if(pwMsg && !req) pwMsg.textContent = "Berlangganan untuk melanjutkan. " + delTxt;
   } else if(sw) sw.style.display = "none";
 }
+/* ----- Harga paket & voucher (diatur admin, tersimpan di config/pricing) ----- */
+const PRICING_DEFAULT = {plans: {"30": {price: 50000, disc: 0}, "180": {price: 250000, disc: 0}, "365": {price: 450000, disc: 0}}, vouchers: []};
+let PRICING = JSON.parse(JSON.stringify(PRICING_DEFAULT));
+let appliedVoucher = null;
+function voucherStatus(v){
+  if(!v) return "none";
+  if(v.active === false) return "off";
+  if(v.until && Date.now() > v.until) return "expired";
+  return "ok";
+}
+function findVoucher(code){
+  code = (code || "").trim().toUpperCase();
+  if(!code) return null;
+  return PRICING.vouchers.find(v => (v.code || "").toUpperCase() === code) || null;
+}
+function voucherCut(v, price){
+  if(!v) return 0;
+  return v.type === "pct" ? Math.floor(price * v.value / 100) : Math.min(v.value, price);
+}
+function planFinal(days){
+  const p = PRICING.plans[String(days)] || PRICING_DEFAULT.plans[String(days)];
+  const afterDisc = Math.round(p.price * (100 - (p.disc || 0)) / 100);
+  const cut = voucherCut(appliedVoucher, afterDisc);
+  return {base: p.price, afterDisc: afterDisc, cut: cut, final: Math.max(0, afterDisc - cut)};
+}
+function renderPricing(){
+  document.querySelectorAll(".planbtn").forEach(btn=>{
+    const days = btn.dataset.plan, p = planFinal(days), months = Math.max(1, Math.round(days / 30));
+    btn.dataset.price = p.final;
+    const ppr = btn.querySelector(".ppr");
+    if(ppr) ppr.innerHTML = "<b>" + rp(p.final) + "</b>" + (p.final < p.base ? '<span style="text-decoration:line-through">' + rp(p.base) + "</span>" : "");
+    const ppm = btn.querySelector(".ppm");
+    if(ppm){ const per = Math.round(p.final / months / 100) * 100; ppm.textContent = months === 1 ? rp(p.final) + " / bulan" : ((per * months !== p.final ? "± " : "") + rp(per) + " / bulan"); }
+    const h = btn.querySelector(".hemat");
+    if(h){ const hemat = months * ((PRICING.plans["30"] || {}).price || 50000) - p.base; if(hemat > 0){ h.textContent = "HEMAT " + rp(hemat); h.style.display = ""; } else h.style.display = "none"; }
+  });
+}
+function applyVoucher(codeRaw, msgEl){
+  const say = (t, ok)=>{ if(msgEl){ msgEl.textContent = t; msgEl.style.color = ok ? "var(--green)" : "var(--red)"; msgEl.style.display = t ? "" : "none"; } };
+  const code = (codeRaw || "").trim().toUpperCase();
+  if(!code){ appliedVoucher = null; renderPricing(); say("", true); return; }
+  const v = findVoucher(code);
+  if(!v){ say("Kode voucher tidak ditemukan.", false); return; }
+  const st = voucherStatus(v);
+  if(st === "off"){ say("Kode voucher " + code + " sudah tidak berlaku.", false); return; }
+  if(st === "expired"){ say("Kode voucher " + code + " sudah kedaluwarsa.", false); return; }
+  appliedVoucher = v; renderPricing();
+  say("Voucher " + code + " aktif — potongan " + (v.type === "pct" ? v.value + "%" : rp(v.value)) + ".", true);
+}
+async function loadPricing(){
+  if(!window.firebase || !fbDb) return;
+  try{
+    const doc = await fbDb.collection("config").doc("pricing").get();
+    if(doc.exists){ const d = doc.data() || {}; if(d.plans) PRICING.plans = Object.assign({}, PRICING_DEFAULT.plans, d.plans); PRICING.vouchers = Array.isArray(d.vouchers) ? d.vouchers : []; }
+  }catch(e){ /* Rules belum ditambah aturan config / offline: pakai harga bawaan */ }
+  renderPricing();
+  if(isAdmin()) renderAdminPricing();
+}
+async function savePricing(){
+  if(!window.firebase || !fbDb){ dlgAlert("Tidak terhubung ke server."); return false; }
+  try{ await fbDb.collection("config").doc("pricing").set({plans: PRICING.plans, vouchers: PRICING.vouchers, _updatedAt: Date.now()}); return true; }
+  catch(e){ dlgAlert("Gagal menyimpan ke server. Pastikan Rules Firebase sudah ditambah aturan config."); return false; }
+}
+function admFinalPreview(d){
+  const pi = document.getElementById("admP" + d), di = document.getElementById("admD" + d), f = document.getElementById("admF" + d);
+  if(!pi || !di || !f) return;
+  const price = parseInt(pi.value || "0", 10) || 0, disc = Math.min(90, Math.max(0, parseInt(di.value || "0", 10) || 0));
+  f.textContent = rp(Math.round(price * (100 - disc) / 100));
+}
+function renderAdminPricing(){
+  ["30", "180", "365"].forEach(d=>{
+    const p = PRICING.plans[d] || PRICING_DEFAULT.plans[d];
+    const pi = document.getElementById("admP" + d), di = document.getElementById("admD" + d);
+    if(pi) pi.value = p.price;
+    if(di) di.value = p.disc || 0;
+    admFinalPreview(d);
+  });
+  const box = document.getElementById("admVList"); if(!box) return;
+  box.innerHTML = PRICING.vouchers.length ? PRICING.vouchers.map((v, i)=>{
+    const st = voucherStatus(v);
+    const stTxt = st === "ok" ? "Aktif" : st === "expired" ? "Kedaluwarsa" : "Nonaktif";
+    return `<div class="row" style="align-items:center; padding:8px 0; border-top:1px solid var(--border)">
+      <div style="flex:1; min-width:0"><b>${esc(v.code)}</b> <span class="small muted">— potongan ${v.type === "pct" ? v.value + "%" : rp(v.value)}${v.until ? " · s/d " + new Date(v.until).toLocaleDateString("id-ID", {day: "numeric", month: "short", year: "numeric"}) : " · tanpa batas"}</span></div>
+      <span class="small" style="color:${st === "ok" ? "var(--green)" : "var(--red)"}; font-weight:700; flex:none">${stTxt}</span>
+      <button class="btn sm" data-vadm="toggle" data-i="${i}" style="flex:none">${v.active === false ? "Aktifkan" : "Nonaktifkan"}</button>
+      <button class="btn sm red" data-vadm="del" data-i="${i}" style="flex:none">Hapus</button>
+    </div>`;
+  }).join("") : '<p class="small muted" style="margin:4px 0">Belum ada voucher.</p>';
+}
+document.getElementById("vApply").addEventListener("click", ()=> applyVoucher(document.getElementById("vCode").value, document.getElementById("vMsg")));
+document.getElementById("pwVApply").addEventListener("click", ()=> applyVoucher(document.getElementById("pwVCode").value, document.getElementById("pwVMsg")));
+["30", "180", "365"].forEach(d=>{ ["admP", "admD"].forEach(p=>{ const el = document.getElementById(p + d); if(el) el.addEventListener("input", ()=> admFinalPreview(d)); }); });
+document.getElementById("admPriceSave").addEventListener("click", async ()=>{
+  for(const d of ["30", "180", "365"]){
+    const price = parseInt(document.getElementById("admP" + d).value || "0", 10) || 0;
+    const disc = Math.min(90, Math.max(0, parseInt(document.getElementById("admD" + d).value || "0", 10) || 0));
+    if(!(price > 0)){ dlgAlert("Harga paket harus lebih dari 0."); return; }
+    PRICING.plans[d] = {price: price, disc: disc};
+  }
+  if(await savePricing()){ renderPricing(); dlgAlert("Harga paket disimpan."); }
+});
+document.getElementById("admVAdd").addEventListener("click", async ()=>{
+  const code = (document.getElementById("admVCode").value || "").trim().toUpperCase();
+  const type = document.getElementById("admVType").value;
+  const value = parseInt(document.getElementById("admVValue").value || "0", 10) || 0;
+  const untilVal = document.getElementById("admVUntil").value;
+  if(!code){ dlgAlert("Isi kode voucher dulu."); return; }
+  if(findVoucher(code)){ dlgAlert("Kode " + code + " sudah ada."); return; }
+  if(!(value > 0) || (type === "pct" && value > 100)){ dlgAlert("Nilai voucher tidak valid."); return; }
+  const until = untilVal ? new Date(untilVal + "T23:59:59").getTime() : 0;
+  PRICING.vouchers.push({code: code, type: type, value: value, until: until, active: true});
+  if(await savePricing()){
+    renderAdminPricing();
+    document.getElementById("admVCode").value = ""; document.getElementById("admVValue").value = ""; document.getElementById("admVUntil").value = "";
+    dlgAlert("Voucher " + code + " ditambahkan.");
+  } else PRICING.vouchers.pop();
+});
+document.getElementById("admVList").addEventListener("click", async e=>{
+  const b = e.target.closest("[data-vadm]"); if(!b) return;
+  const i = parseInt(b.dataset.i, 10), v = PRICING.vouchers[i]; if(!v) return;
+  if(b.dataset.vadm === "toggle"){ v.active = v.active === false ? true : false; }
+  else if(b.dataset.vadm === "del"){ if(!await dlgConfirm("Hapus voucher " + v.code + "?", "Hapus")) return; PRICING.vouchers.splice(i, 1); }
+  await savePricing(); renderAdminPricing();
+});
+renderPricing();
+
 async function requestPlan(days, label, price){
   if(!currentUser){ dlgAlert("Masuk dulu untuk berlangganan."); return; }
   if(!await dlgConfirm("Minta paket " + label + " — " + rp(price) + "?", "Minta Paket")) return;
-  DB.settings.subRequest = {plan: label, days: days, price: price, ts: Date.now()};
+  let vcode = null;
+  if(appliedVoucher){
+    if(voucherStatus(appliedVoucher) !== "ok"){ const vc = appliedVoucher.code; appliedVoucher = null; renderPricing(); await dlgAlert("Kode voucher " + vc + " sudah tidak berlaku."); return; }
+    vcode = appliedVoucher.code;
+  }
+  DB.settings.subRequest = {plan: label, days: days, price: price, ts: Date.now(), voucher: vcode};
   save(); pushNow(); renderSub();
-  const msg = "Hallo Kasir Onga, saya ingin berlangganan untuk paket " + label + " (" + rp(price) + "). Bukti transfer akan saya kirimkan sebentar lagi.\nToko: " + (DB.settings.shopName || "Toko") + " (" + (currentUser.email || "-") + ")";
+  const msg = "Hallo Kasir Onga, saya ingin berlangganan untuk paket " + label + " (" + rp(price) + ")" + (vcode ? " dengan voucher " + vcode : "") + ". Bukti transfer akan saya kirimkan sebentar lagi.\nToko: " + (DB.settings.shopName || "Toko") + " (" + (currentUser.email || "-") + ")";
   window.open("https://wa.me/" + ADMIN_WA + "?text=" + encodeURIComponent(msg), "_blank");
   dlgAlert("Permintaan tercatat — lanjutkan di WhatsApp.");
 }
@@ -3978,6 +4151,7 @@ async function loadAdmin(){
     shopBox.innerHTML = "";
     return;
   }
+  loadPricing();
   reqBox.innerHTML = '<p class="small muted">Memuat…</p>';
   shopBox.innerHTML = '<p class="small muted">Memuat…</p>';
   try{
@@ -3991,7 +4165,7 @@ async function loadAdmin(){
     reqBox.innerHTML = reqs.length ? reqs.map(r=>`
       <div class="card" style="margin-bottom:10px">
         <b>${esc(r.shop)}</b><div class="small muted">${esc(r.email)}</div>
-        <div style="margin:6px 0">${esc(r.req.plan)} · ${rp(r.req.price)}</div>
+        <div style="margin:6px 0">${esc(r.req.plan)} · ${rp(r.req.price)}${r.req.voucher ? ' · <span style="color:var(--green); font-weight:700">Voucher ' + esc(r.req.voucher) + "</span>" : ""}</div>
         <div class="row">
           <button class="btn primary block" data-adm="approve" data-uid="${r.uid}" data-days="${r.req.days}">Setujui</button>
           <button class="btn block" data-adm="reject" data-uid="${r.uid}">Tolak</button>
