@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-34";
+var APP_BUILD = "20261130-36";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -930,6 +930,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <h2 style="flex:1; margin:0">Barang &amp; Jasa</h2>
       <button class="btn owner-only" id="genAllBtn">Buat SKU & Barcode</button>
       <button class="btn owner-only" id="importBtn">Impor Excel</button>
+      <button class="btn owner-only" id="autoImgBtn">🖼 Foto Otomatis</button>
       <button class="btn owner-only" id="catManageBtn">Kategori</button>
       <button class="btn primary owner-only" id="addProductBtn">+ Tambah</button>
     </div>
@@ -1271,6 +1272,22 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <div class="row" style="margin-top:12px">
       <button class="btn ghost" id="importCancel">Batal</button>
       <button class="btn primary" id="importGo" style="flex:1">Impor</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="autoImgModal" style="z-index:94">
+  <div class="sheet" style="max-width:520px">
+    <h3 style="margin:0 0 6px">Foto Otomatis dari Internet</h3>
+    <p class="small muted" id="aiInfo" style="margin:0">Mencari foto untuk produk yang belum punya foto, berdasarkan nama/barcode produk. Foto diunduh lalu dikompres ke dalam produk.</p>
+    <div id="aiProgWrap" style="display:none; margin:12px 0 0">
+      <div style="height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden"><div id="aiProg" style="height:100%; width:0%; background:var(--accent); transition:width .2s"></div></div>
+      <p class="small" id="aiStatus" style="margin:6px 0 0"></p>
+    </div>
+    <div id="aiGrid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; max-height:44vh; overflow:auto; margin-top:12px"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="aiClose" style="flex:1">Tutup</button>
+      <button class="btn red" id="aiStop" style="flex:1; display:none">Berhenti</button>
+      <button class="btn primary" id="aiStart" style="flex:1">Mulai Cari</button>
     </div>
   </div>
 </div>
@@ -2940,8 +2957,166 @@ document.getElementById("importGo").onclick = ()=>{
   importData = null;
   document.getElementById("importModal").style.display = "none";
   save(); renderAll();
-  dlgAlert(`Impor selesai: ${cand.length} produk masuk.` + (skipped ? ` ${skipped} dilewati.` : ""));
+  const impDone = dlgAlert(`Impor selesai: ${cand.length} produk masuk.` + (skipped ? ` ${skipped} dilewati.` : ""));
+  const offerAi = ()=>{ setTimeout(async ()=>{ if(await dlgConfirm(cand.length + " produk baru belum punya foto. Cari foto otomatis dari internet sekarang?", "Cari Foto")){ openAutoImg(); aiRun(); } }, 120); };
+  if(impDone && typeof impDone.then === "function") impDone.then(offerAi); else offerAi();
 };
+
+/* ---------- Foto otomatis dari internet (Open Food Facts / Wikimedia) ---------- */
+let aiRunning = false, aiStop = false;
+/* Keluarga basis data terbuka satu API: makanan, produk umum, kosmetik, pakan hewan */
+const OFF_HOSTS = ["https://world.openfoodfacts.org", "https://world.openfoodfacts.net", "https://world.openproductsfacts.org", "https://world.openproductsfacts.net", "https://world.openbeautyfacts.org", "https://world.openpetfoodfacts.org"];
+function aiCleanName(name){
+  return String(name || "")
+    .replace(/\d+\s*(gr|gram|kg|ml|ltr|l|pcs|isi|pack|bks|btl)\b/gi, " ")
+    .replace(/[^a-zA-Z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ").trim().slice(0, 80);
+}
+function aiTokens(s){ return String(s || "").toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length >= 3); }
+function aiOverlap(a, b){ const B = new Set(aiTokens(b)); return aiTokens(a).filter(t=>B.has(t)).length; }
+async function aiFetchJson(url){
+  const ctl = new AbortController();
+  const tm = setTimeout(()=>ctl.abort(), 6000);
+  try{ const r = await fetch(url, {signal: ctl.signal}); if(!r.ok) throw new Error("http " + r.status); return await r.json(); }
+  finally{ clearTimeout(tm); }
+}
+async function aiOffSearch(q){
+  for(const h of OFF_HOSTS){
+    try{
+      const d = await aiFetchJson(h + "/api/v2/search?search_terms=" + encodeURIComponent(q) + "&page_size=5&fields=product_name,image_front_small_url,image_front_url,code");
+      const list = (d.products || []).filter(p=>p.image_front_small_url || p.image_front_url);
+      if(list.length) return list;
+    }catch(e){}
+  }
+  return [];
+}
+async function aiOffBarcode(code){
+  for(const h of OFF_HOSTS){
+    try{
+      const d = await aiFetchJson(h + "/api/v2/product/" + encodeURIComponent(code) + ".json?fields=product_name,image_front_small_url,image_front_url");
+      if(d.status === 1 && d.product && (d.product.image_front_small_url || d.product.image_front_url)) return [d.product];
+    }catch(e){}
+  }
+  return [];
+}
+async function aiOpenLibrary(q){
+  try{
+    const d = await aiFetchJson("https://openlibrary.org/search.json?title=" + encodeURIComponent(q) + "&limit=5&fields=title,cover_i");
+    return (d.docs || []).filter(x=>x.cover_i).map(x=>({product_name: x.title || "", image_front_small_url: "https://covers.openlibrary.org/b/id/" + x.cover_i + "-M.jpg"}));
+  }catch(e){ return []; }
+}
+async function aiWikimedia(q){
+  try{
+    const d = await aiFetchJson("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(q) + "&gsrlimit=5&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*");
+    const pages = d && d.query && d.query.pages ? Object.values(d.query.pages) : [];
+    return pages.map(p=>{ const ii = (p.imageinfo || [])[0] || {}; return {product_name: String(p.title || "").replace(/^File:/, ""), image_front_small_url: ii.thumburl || ""}; }).filter(x=>x.image_front_small_url);
+  }catch(e){ return []; }
+}
+function aiLoadImage(url){
+  return new Promise((res, rej)=>{
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = ()=>res(img);
+    img.onerror = ()=>rej(new Error("img"));
+    img.src = url;
+  });
+}
+function aiCompressSquare(img){
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const side = Math.min(iw, ih);
+  if(!side) return "";
+  const src = document.createElement("canvas"); src.width = side; src.height = side;
+  const sctx = src.getContext("2d");
+  sctx.fillStyle = "#fff"; sctx.fillRect(0, 0, side, side);
+  sctx.drawImage(img, (iw - side)/2, (ih - side)/2, side, side, 0, 0, side, side);
+  const sizes = [320, 288, 256, 224, 192, 160];
+  for(const px of sizes){
+    const cv = document.createElement("canvas"); cv.width = px; cv.height = px;
+    cv.getContext("2d").drawImage(src, 0, 0, px, px);
+    for(let q = 0.82; q >= 0.5; q -= 0.08){
+      const url = cv.toDataURL("image/jpeg", q);
+      if(url.length <= 16000) return url;
+    }
+  }
+  const cv = document.createElement("canvas"); cv.width = 144; cv.height = 144;
+  cv.getContext("2d").drawImage(src, 0, 0, 144, 144);
+  return cv.toDataURL("image/jpeg", 0.5);
+}
+function aiAddCard(p, found){
+  const grid = document.getElementById("aiGrid");
+  const cell = document.createElement("div");
+  cell.style.cssText = "text-align:center; font-size:11px";
+  if(found){
+    cell.innerHTML = `<div style="position:relative"><img src="${p.img}" style="width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px"><button data-aidel="${p.id}" title="Hapus foto ini" style="position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:99px; border:none; background:rgba(220,38,38,.92); color:#fff; font-weight:700; cursor:pointer">✕</button></div><div style="margin-top:4px; line-height:1.3">${esc(p.name)}</div>`;
+  } else {
+    cell.innerHTML = `<div style="width:100%; aspect-ratio:1; border-radius:10px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:22px">📦</div><div style="margin-top:4px; line-height:1.3" class="muted">${esc(p.name)}<br>Tidak ditemukan</div>`;
+  }
+  grid.appendChild(cell);
+}
+document.getElementById("aiGrid").addEventListener("click", (e)=>{
+  const b = e.target.closest("[data-aidel]"); if(!b) return;
+  const p = DB.products.find(x=>String(x.id) === b.dataset.aidel);
+  if(p){ delete p.img; save(); renderAll(); }
+  b.closest("div").parentElement.style.opacity = ".35";
+  b.remove();
+});
+function openAutoImg(){
+  document.getElementById("aiGrid").innerHTML = "";
+  document.getElementById("aiProgWrap").style.display = "none";
+  const n = DB.products.filter(p=>!p.img).length;
+  document.getElementById("aiInfo").textContent = n ? (n + " produk belum punya foto. Pencarian berdasarkan nama/barcode di basis data terbuka: makanan & minuman, produk kemasan umum, kosmetik, pakan hewan, buku, dan Wikimedia. Yang tidak ketemu tetap bisa diisi manual lewat edit produk. Foto yang salah bisa dihapus dari hasil di bawah.") : "Semua produk sudah punya foto.";
+  document.getElementById("aiStart").style.display = n ? "" : "none";
+  document.getElementById("autoImgModal").style.display = "flex";
+}
+document.getElementById("autoImgBtn").onclick = openAutoImg;
+document.getElementById("aiClose").onclick = ()=>{ if(!aiRunning) document.getElementById("autoImgModal").style.display = "none"; };
+document.getElementById("aiStop").onclick = ()=>{ aiStop = true; };
+document.getElementById("aiStart").onclick = ()=>aiRun();
+async function aiRun(){
+  if(aiRunning) return;
+  const queue = DB.products.filter(p=>!p.img);
+  if(!queue.length) return;
+  aiRunning = true; aiStop = false;
+  document.getElementById("aiStart").style.display = "none";
+  document.getElementById("aiStop").style.display = "";
+  document.getElementById("aiProgWrap").style.display = "";
+  document.getElementById("aiGrid").innerHTML = "";
+  const prog = document.getElementById("aiProg"), status = document.getElementById("aiStatus");
+  let ok = 0, fail = 0;
+  for(let i = 0; i < queue.length; i++){
+    if(aiStop) break;
+    const p = queue[i];
+    status.textContent = (i + 1) + " / " + queue.length + " — " + p.name;
+    prog.style.width = Math.round(i / queue.length * 100) + "%";
+    let dataUrl = "";
+    try{
+      const pools = [];
+      if(p.barcode && String(p.barcode).length >= 8 && !String(p.barcode).startsWith("200")) pools.push({l: await aiOffBarcode(String(p.barcode)), f: false});
+      pools.push({l: await aiOffSearch(aiCleanName(p.name)), f: false});
+      pools.push({l: await aiOpenLibrary(aiCleanName(p.name)), f: true});
+      pools.push({l: await aiWikimedia(aiCleanName(p.name)), f: true});
+      for(const pool of pools){
+        if(dataUrl || !pool.l.length) continue;
+        let cands = pool.l.slice().sort((a, b)=>aiOverlap(p.name, b.product_name) - aiOverlap(p.name, a.product_name));
+        if(pool.f) cands = cands.filter(c=>aiOverlap(p.name, c.product_name) >= 1);
+        for(const c of cands.slice(0, 3)){
+          const url = c.image_front_small_url || c.image_front_url;
+          if(!url) continue;
+          try{ const img = await aiLoadImage(url); dataUrl = aiCompressSquare(img); if(dataUrl) break; }catch(e){}
+        }
+      }
+    }catch(e){}
+    if(dataUrl){ p.img = dataUrl; ok++; aiAddCard(p, true); }
+    else { fail++; aiAddCard(p, false); }
+    if(i % 10 === 9) save();
+    await new Promise(r=>setTimeout(r, 200));
+  }
+  save(); renderAll();
+  prog.style.width = "100%";
+  status.textContent = "Selesai: " + ok + " foto terpasang" + (fail ? ", " + fail + " tidak ditemukan" : "") + (aiStop ? " (dihentikan)" : "") + ". Periksa hasilnya — ketuk ✕ pada foto yang salah.";
+  aiRunning = false;
+  document.getElementById("aiStop").style.display = "none";
+}
 document.getElementById("pmSave").onclick = ()=>{
   const name = document.getElementById("pmName").value.trim();
   if(!name){ dlgAlert("Nama produk wajib diisi."); return; }
