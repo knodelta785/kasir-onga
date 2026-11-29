@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-36";
+var APP_BUILD = "20261130-37";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1375,11 +1375,6 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       </div>
       <div class="autherr" id="authErr"></div>
       <div class="authok" id="authOk"></div>
-      <label for="authShop">Nama toko</label>
-      <div class="field">
-        <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.8V20h12V9.8"/><path d="M10 20v-5h4v5"/></svg>
-        <input id="authShop" placeholder="Nama tokomu" disabled>
-      </div>
       <label for="authEmail">Email</label>
       <div class="field">
         <svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg>
@@ -2087,7 +2082,6 @@ function setAuthMode(m){
   authMode = m;
   document.getElementById("tabLogin").classList.toggle("on", m === "login");
   document.getElementById("tabRegister").classList.toggle("on", m === "register");
-  document.getElementById("authShop").disabled = (m === "login");
   document.getElementById("authSubmit").textContent = (m === "login") ? "Masuk" : "Daftar & Masuk";
   document.getElementById("authForgot").style.display = (m === "login") ? "" : "none";
   document.getElementById("authPass2Wrap").style.display = (m === "register") ? "" : "none";
@@ -2110,7 +2104,6 @@ function authErrText(e){
 async function authSubmit(){
   const email = document.getElementById("authEmail").value.trim();
   const pass = document.getElementById("authPass").value;
-  const shop = document.getElementById("authShop").value.trim();
   if(!emailValid(email)){ authShowErr("Format email belum benar — contoh: nama@toko.com"); return; }
   if(!pass){ authShowErr("Password wajib diisi."); return; }
   if(authMode === "register" && pass.length < 8){ authShowErr("Password minimal 8 karakter."); return; }
@@ -2120,7 +2113,6 @@ async function authSubmit(){
   btn.disabled = true; btn.textContent = "Memproses...";
   try{
     if(authMode === "register"){
-      pendingShopName = shop || "Toko Saya";
       await firebase.auth().createUserWithEmailAndPassword(email, pass);
       try{ const cu = firebase.auth().currentUser; if(cu) await cu.sendEmailVerification(); }catch(e){}
       setTimeout(()=>dlgAlert("Pendaftaran berhasil! Cek emailmu untuk verifikasi."), 700);
