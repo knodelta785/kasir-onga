@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-29";
+var APP_BUILD = "20261129-31";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -792,6 +792,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <div class="dshop" id="drawerShop">Kasir Onga</div>
     <div class="dmail" id="drawerMail"></div>
     <div><span class="dsub" id="drawerSub"></span></div>
+    <div class="dmail" id="syncStatus" style="margin-top:2px"></div>
   </div>
   <button data-page="beranda" class="active"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="tl">Beranda</span></button>
   <div class="dsec">TRANSAKSI</div>
@@ -1096,7 +1097,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     </div>
     <div class="card" style="max-width:560px; margin-top:14px">
       <h3 style="margin-top:0">Akun &amp; Keamanan</h3>
-      <p class="small muted" style="margin:0 0 10px">Masuk sebagai <b id="setAccEmail">mode lokal</b></p>
+      <p class="small muted" style="margin:0 0 10px">Masuk sebagai <b id="setAccEmail">belum masuk</b></p>
       <button class="btn block" id="resetPwBtn">Ganti Password via Email</button>
     </div>
     <div class="card" style="max-width:560px; margin-top:14px">
@@ -1291,7 +1292,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <div class="avatarbig"><img id="amImg" alt="" style="display:none"><span id="amInitial">T</span></div>
       <div style="flex:1; min-width:0">
         <div class="acct-shop" id="amShop">Toko Saya</div>
-        <div class="small muted" id="amEmail">Mode lokal</div>
+        <div class="small muted" id="amEmail">Belum masuk</div>
       </div>
     </div>
     <div class="menurow" id="amAvatarRow">
@@ -1385,7 +1386,6 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       </p>
       <button class="btn block" id="authSubmit" style="padding:14px; font-size:16px; margin-top:4px">Masuk</button>
       <p class="small muted" style="text-align:center; margin:14px 0 2px">
-        <a href="#" id="authLocal" class="skiplink">Lewati — mode lokal saja</a>
       </p>
     </div>
     <div class="authfeats">
@@ -1761,9 +1761,10 @@ if(!DB._updatedAt) DB._updatedAt = Date.now();
    1 MB dokumen utama. Perangkat lain menerima perubahan lewat
    onSnapshot (real-time). Bila FIREBASE_CONFIG kosong, aplikasi
    berjalan mode lokal. */
-let fbDoc = null, applyingRemote = false, pushTimer = null;
+let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "";
 function setSync(txt){ const el = document.getElementById("syncStatus"); if(el) el.textContent = txt; }
 function save(){
+  if(offlineMode) DB._updatedAt = Date.now();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   schedulePush();
 }
@@ -1826,10 +1827,22 @@ async function initProds(legacy){
   try{
     const snap = await fbProdCol.get();
     if(!snap.empty){
+      const remoteProds = snap.docs.map(d=>d.data());
+      let dirty = false;
+      try{ dirty = localStorage.getItem(LS_KEY + ":offlineDirty") === "1"; }catch(e){}
       applyingRemote = true;
-      DB.products = snap.docs.map(d=>d.data());
-      prodBase = {};
-      DB.products.forEach(p=>{ prodBase[String(p.id)] = prodJson(p); });
+      if(dirty){
+        const seen = {}, merged = [];
+        DB.products.forEach(lp=>{ merged.push(lp); seen[String(lp.id)] = 1; });
+        remoteProds.forEach(rp=>{ if(!seen[String(rp.id)]) merged.push(rp); });
+        DB.products = merged;
+        prodBase = {};
+        remoteProds.forEach(p=>{ prodBase[String(p.id)] = prodJson(p); });
+      } else {
+        DB.products = remoteProds;
+        prodBase = {};
+        DB.products.forEach(p=>{ prodBase[String(p.id)] = prodJson(p); });
+      }
       applyingRemote = false;
     } else if(legacy && legacy.length){
       DB.products = legacy;
@@ -1843,6 +1856,7 @@ async function initProds(legacy){
     renderAll();
     pushProds();
     if(DB.settings.splitV) pushNow();
+    try{ localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){}
     subscribeProds();
   }catch(e){ setSync("Gagal memuat produk"); }
 }
@@ -1875,9 +1889,24 @@ function subscribeProds(){
     }
   }, ()=>{});
 }
-let fbDb = null, fbUnsub = null, currentUser = null, localOnly = false, pendingShopName = "";
+let fbDb = null, fbUnsub = null, currentUser = null, pendingShopName = "";
+/* Masuk mode offline: HANYA untuk perangkat yang pernah login
+   (ada catatan lastUser). Tanpa catatan login -> tetap terkunci,
+   jadi tidak ada jalan pintas tanpa akun. Perubahan selama offline
+   ditandai offlineDirty dan digabung + diunggah saat login online
+   berikutnya (status langganan tetap selalu mengikuti server). */
+function enterOffline(){
+  let lu = null;
+  try{ lu = JSON.parse(localStorage.getItem(LS_KEY + ":lastUser") || "null"); }catch(e){}
+  if(!lu || !lu.uid) return false;
+  offlineMode = true; offlineEmail = lu.email || "";
+  try{ localStorage.setItem(LS_KEY + ":offlineDirty", "1"); }catch(e){}
+  hideAuthGate(); updateAccountUI(); applyTheme(); renderAll();
+  setSync("Offline — data tersimpan di perangkat");
+  return true;
+}
 function initFirebase(){
-  if(!window.firebase || !FIREBASE_CONFIG.apiKey){ hideAuthGate(); setSync("Mode lokal"); updateAccountUI(); return; }
+  if(!window.firebase || !FIREBASE_CONFIG.apiKey){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); updateAccountUI(); if(window.authShowErr) authShowErr("Tidak dapat terhubung ke server. Periksa internet, lalu muat ulang halaman."); } return; }
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     fbDb = firebase.firestore();
@@ -1885,16 +1914,15 @@ function initFirebase(){
     firebase.auth().onAuthStateChanged(user=>{
       currentUser = user || null;
       updateAccountUI();
-      if(user){ hideAuthGate(); subscribeTenant(user.uid); loadPricing(); if(DB.settings.ownerEmail !== user.email){ DB.settings.ownerEmail = user.email; save(); } }
+      if(user){ try{ localStorage.setItem(LS_KEY + ":lastUser", JSON.stringify({uid: user.uid, email: user.email})); }catch(e){} hideAuthGate(); subscribeTenant(user.uid); loadPricing(); if(DB.settings.ownerEmail !== user.email){ DB.settings.ownerEmail = user.email; save(); } }
       else{
         if(fbUnsub){ fbUnsub(); fbUnsub = null; }
         if(fbProdUnsub){ fbProdUnsub(); fbProdUnsub = null; }
         fbDoc = null; fbProdCol = null; prodsReady = false; prodBase = {}; prodInitStarted = false;
-        if(!localOnly){ showAuthGate(); setSync("Belum masuk"); }
-        else setSync("Mode lokal");
+        showAuthGate(); setSync("Belum masuk");
       }
     });
-  }catch(e){ hideAuthGate(); setSync("Mode lokal"); }
+  }catch(e){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); if(window.authShowErr) authShowErr("Tidak dapat terhubung ke server. Periksa internet, lalu muat ulang halaman."); } }
 }
 function subscribeTenant(uid){
   fbDoc = fbDb.collection("toko").doc(uid);
@@ -2001,11 +2029,11 @@ function updateAccountUI(){
   const lr = document.getElementById("amLogoutRow");
   if(lr) lr.style.display = currentUser ? "" : "none";
   const li = document.getElementById("amLoginRow");
-  if(li) li.style.display = currentUser ? "none" : "";
+  if(li) li.style.display = (currentUser || offlineMode) ? "none" : "";
   const ae = document.getElementById("amEmail");
-  if(ae) ae.textContent = currentUser ? currentUser.email : "Mode lokal";
+  if(ae) ae.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail + " (offline)" : "Belum masuk");
   const se = document.getElementById("setAccEmail");
-  if(se) se.textContent = currentUser ? currentUser.email : "mode lokal";
+  if(se) se.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail + " (offline)" : "belum masuk");
   const rp = document.getElementById("resetPwBtn");
   if(rp) rp.style.display = currentUser ? "" : "none";
   const na = document.getElementById("navAdmin");
@@ -3651,7 +3679,7 @@ function renderBeranda(){
     return `<div class="hcard${k==="stok" && lowN > 0 ? " warn" : ""}"><div class="dot" style="background:${m.tint}"><svg viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg></div><div><div class="v">${r.v}</div><div class="l">${m.label}</div></div></div>`; };
   document.getElementById("homeCards").innerHTML = card("homeCard1","stok") + card("homeCard2","piutang");
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
-  const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : "";
+  const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail : "");
 }
 /* ===== Pengeluaran operasional ===== */
 const XP_CATS = ["Gaji","Listrik","Air","Sewa","Transport","Kemasan","Internet","Perawatan","Lainnya"];
@@ -3725,12 +3753,11 @@ document.getElementById("authEye").addEventListener("click", ()=>{
   i.type = i.type === "password" ? "text" : "password";
   document.getElementById("authEye").classList.toggle("on", i.type === "text");
 });
-document.getElementById("authLocal").addEventListener("click", e=>{ e.preventDefault(); localOnly = true; hideAuthGate(); setSync("Mode lokal"); });
 
 async function doLogout(){
   if(!await dlgConfirm("Keluar dari akun?", "Keluar")) return;
   try{ await firebase.auth().signOut(); }catch(e){}
-  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY + ":lastUser"); localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){}
   location.reload();
 }
 /* ---------- avatar & menu akun ---------- */
@@ -3756,7 +3783,7 @@ document.getElementById("avatarBtn").addEventListener("click", ()=>{ renderAvata
 document.getElementById("amThemeRow").addEventListener("click", ()=>toggleTheme());
 document.getElementById("amSettingsRow").addEventListener("click", ()=>{ closeModals(); gotoPage("pengaturan"); });
 document.getElementById("amLogoutRow").addEventListener("click", ()=>{ closeModals(); doLogout(); });
-document.getElementById("amLoginRow").addEventListener("click", ()=>{ closeModals(); localOnly = false; showAuthGate(); });
+document.getElementById("amLoginRow").addEventListener("click", ()=>{ closeModals(); showAuthGate(); });
 document.getElementById("amAvatarRow").addEventListener("click", ()=>document.getElementById("avatarFile").click());
 document.getElementById("amAvatarDel").addEventListener("click", ()=>{ DB.settings.avatar = ""; save(); renderAvatar(); });
 document.getElementById("avatarFile").addEventListener("change", e=>{
