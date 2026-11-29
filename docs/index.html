@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-31";
+var APP_BUILD = "20261129-32";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1752,6 +1752,10 @@ if(!Array.isArray(DB.customers)) DB.customers = [];
 if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
 if(!Array.isArray(DB.expenses)) DB.expenses = [];
 if(!Array.isArray(DB.purchases)) DB.purchases = [];
+if(!Array.isArray(DB.categories)) DB.categories = [];
+if(!Array.isArray(DB.transactions)) DB.transactions = [];
+if(!Array.isArray(DB.held)) DB.held = [];
+if(!Array.isArray(DB.stockMoves)) DB.stockMoves = [];
 if(!DB._updatedAt) DB._updatedAt = Date.now();
 
 /* ---------- Sinkronisasi real-time Firebase (Firestore) ----------
@@ -1761,7 +1765,7 @@ if(!DB._updatedAt) DB._updatedAt = Date.now();
    1 MB dokumen utama. Perangkat lain menerima perubahan lewat
    onSnapshot (real-time). Bila FIREBASE_CONFIG kosong, aplikasi
    berjalan mode lokal. */
-let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "";
+let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "", tenantReady = false;
 function setSync(txt){ const el = document.getElementById("syncStatus"); if(el) el.textContent = txt; }
 function save(){
   if(offlineMode) DB._updatedAt = Date.now();
@@ -1775,7 +1779,7 @@ function schedulePush(){
   pushTimer = setTimeout(pushNow, 400);
 }
 function pushNow(){
-  if(!fbDoc) return;
+  if(!fbDoc || !tenantReady) return;
   DB._updatedAt = Date.now();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   const main = Object.assign({}, DB, {products: []});
@@ -1822,6 +1826,29 @@ function pushProds(){
     try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   }).catch(()=>setSync("Gagal simpan produk / offline"));
 }
+/* Segarkan status langganan langsung dari server setiap aplikasi
+   kembali fokus / internet tersambung lagi — snapshot real-time bisa
+   tertahan selama ada penulisan lokal yang belum terkirim. */
+async function refreshSub(){
+  if(!fbDoc || !currentUser) return;
+  try{
+    const snap = await fbDoc.get();
+    if(!snap.exists) return;
+    const remote = snap.data();
+    if(remote && remote.settings && DB.settings){
+      let ch = false;
+      ["planUntil","createdAt","subRequest"].forEach(k=>{
+        const rv = remote.settings[k] === undefined ? null : remote.settings[k];
+        const lv = DB.settings[k] === undefined ? null : DB.settings[k];
+        if(JSON.stringify(rv) !== JSON.stringify(lv)){ if(rv === null) delete DB.settings[k]; else DB.settings[k] = rv; ch = true; }
+      });
+      if(ch){ try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){} renderSub(); }
+    }
+  }catch(e){}
+}
+window.addEventListener("online", refreshSub);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshSub(); });
+
 async function initProds(legacy){
   if(!fbProdCol) return;
   try{
@@ -1914,7 +1941,7 @@ function initFirebase(){
     firebase.auth().onAuthStateChanged(user=>{
       currentUser = user || null;
       updateAccountUI();
-      if(user){ try{ localStorage.setItem(LS_KEY + ":lastUser", JSON.stringify({uid: user.uid, email: user.email})); }catch(e){} hideAuthGate(); subscribeTenant(user.uid); loadPricing(); if(DB.settings.ownerEmail !== user.email){ DB.settings.ownerEmail = user.email; save(); } }
+      if(user){ try{ localStorage.setItem(LS_KEY + ":lastUser", JSON.stringify({uid: user.uid, email: user.email})); }catch(e){} hideAuthGate(); subscribeTenant(user.uid); loadPricing(); }
       else{
         if(fbUnsub){ fbUnsub(); fbUnsub = null; }
         if(fbProdUnsub){ fbProdUnsub(); fbProdUnsub = null; }
@@ -1925,6 +1952,7 @@ function initFirebase(){
   }catch(e){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); if(window.authShowErr) authShowErr("Tidak dapat terhubung ke server. Periksa internet, lalu muat ulang halaman."); } }
 }
 function subscribeTenant(uid){
+  tenantReady = false;
   fbDoc = fbDb.collection("toko").doc(uid);
   fbProdCol = fbDoc.collection("produk");
   if(fbUnsub) fbUnsub();
@@ -1932,6 +1960,8 @@ function subscribeTenant(uid){
     if(snap.metadata.hasPendingWrites) return;
     if(!snap.exists){
       if(pendingShopName){ DB.settings.shopName = pendingShopName; pendingShopName = ""; }
+      tenantReady = true;
+      if(currentUser && DB.settings.ownerEmail !== currentUser.email) DB.settings.ownerEmail = currentUser.email;
       pushNow(); applyTheme(); syncSettingsForm(); renderAll(); updateAccountUI();
       if(!prodInitStarted){ prodInitStarted = true; initProds(null); }
       return;
@@ -1952,6 +1982,10 @@ function subscribeTenant(uid){
       applyingRemote = true;
       DB = remote;
       DB.products = keepProds;
+      if(!Array.isArray(DB.categories)) DB.categories = [];
+      if(!Array.isArray(DB.transactions)) DB.transactions = [];
+      if(!Array.isArray(DB.held)) DB.held = [];
+      if(!Array.isArray(DB.stockMoves)) DB.stockMoves = [];
       if(!Array.isArray(DB.customers)) DB.customers = [];
   if(!Array.isArray(DB.expenses)) DB.expenses = [];
       if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
@@ -1963,6 +1997,7 @@ if(!Array.isArray(DB.expenses)) DB.expenses = [];
       applyTheme(); syncSettingsForm(); renderAll(); renderSub();
       if(currentUser && DB.settings.ownerEmail !== currentUser.email){ DB.settings.ownerEmail = currentUser.email; save(); }
     }
+    tenantReady = true;
     if(!prodInitStarted){ prodInitStarted = true; initProds(legacy); }
     setSync("Real-time aktif");
   }, ()=> setSync("Koneksi database gagal"));
