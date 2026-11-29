@@ -30,13 +30,6 @@
             android:contentDescription="Muat ulang"
             android:src="@drawable/ic_refresh" />
 
-        <ImageButton
-            android:id="@+id/btnPrint"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Cetak struk"
-            android:src="@drawable/ic_print" />
     </LinearLayout>
 
     <ProgressBar

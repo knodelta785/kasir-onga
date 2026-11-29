@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261129-32";
+var APP_BUILD = "20261129-33";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1765,10 +1765,12 @@ if(!DB._updatedAt) DB._updatedAt = Date.now();
    1 MB dokumen utama. Perangkat lain menerima perubahan lewat
    onSnapshot (real-time). Bila FIREBASE_CONFIG kosong, aplikasi
    berjalan mode lokal. */
-let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "", tenantReady = false;
+let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "", tenantReady = false, tenantExisted = false, mainMerged = false, localDirty = false, dirtyCount = 0;
 function setSync(txt){ const el = document.getElementById("syncStatus"); if(el) el.textContent = txt; }
 function save(){
-  if(offlineMode) DB._updatedAt = Date.now();
+  DB._updatedAt = Date.now();
+  localDirty = true; dirtyCount++;
+  if(offlineMode){ try{ localStorage.setItem(LS_KEY + ":offlineDirty", "1"); }catch(e){} }
   try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   schedulePush();
 }
@@ -1783,8 +1785,9 @@ function pushNow(){
   DB._updatedAt = Date.now();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   const main = Object.assign({}, DB, {products: []});
+  const dc = dirtyCount;
   fbDoc.set(main)
-    .then(()=>setSync("Real-time aktif"))
+    .then(()=>{ if(dirtyCount === dc) localDirty = false; setSync("Real-time aktif"); })
     .catch(()=>setSync("Gagal simpan / offline"));
   pushProds();
 }
@@ -1800,14 +1803,14 @@ function prodJson(p){
   return JSON.stringify(o);
 }
 function pushProds(){
-  if(!fbProdCol || !prodsReady) return;
+  if(!fbProdCol || !prodsReady) return Promise.resolve();
   const now = Date.now();
   const cur = {};
   DB.products.forEach(p=>{ cur[String(p.id)] = p; });
   const writes = [], deletes = [];
   Object.keys(cur).forEach(id=>{ if(prodBase[id] !== prodJson(cur[id])) writes.push(id); });
   Object.keys(prodBase).forEach(id=>{ if(!cur[id]) deletes.push(id); });
-  if(!writes.length && !deletes.length) return;
+  if(!writes.length && !deletes.length) return Promise.resolve();
   const ops = [];
   writes.forEach(id=>{ cur[id]._u = now; ops.push({t:"set", id, data:Object.assign({}, cur[id])}); });
   deletes.forEach(id=>ops.push({t:"del", id}));
@@ -1820,7 +1823,7 @@ function pushProds(){
       return b.commit();
     });
   }
-  chain.then(()=>{
+  return chain.then(()=>{
     writes.forEach(id=>{ prodBase[id] = prodJson(cur[id]); });
     deletes.forEach(id=>{ delete prodBase[id]; });
     try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
@@ -1881,9 +1884,9 @@ async function initProds(legacy){
     prodsReady = true;
     try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
     renderAll();
-    pushProds();
+    const pp = pushProds();
     if(DB.settings.splitV) pushNow();
-    try{ localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){}
+    if(pp && typeof pp.then === "function") pp.then(()=>{ try{ localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){} });
     subscribeProds();
   }catch(e){ setSync("Gagal memuat produk"); }
 }
@@ -1898,13 +1901,18 @@ function subscribeProds(){
       const id = ch.doc.id, data = ch.doc.data();
       const idx = DB.products.findIndex(p=>String(p.id) === id);
       if(ch.type === "removed"){
-        if(idx >= 0 && prodBase[id] === prodJson(DB.products[idx])){ DB.products.splice(idx, 1); changed = true; }
-        delete prodBase[id];
+        if(idx >= 0 && prodBase[id] === prodJson(DB.products[idx])){ DB.products.splice(idx, 1); delete prodBase[id]; changed = true; }
+        else if(idx < 0){ delete prodBase[id]; }
         return;
       }
       const localDirty = idx >= 0 && prodBase[id] !== prodJson(DB.products[idx]);
       if(!localDirty && (idx < 0 || (data._u || 0) >= (DB.products[idx]._u || 0))){
         if(idx >= 0) DB.products[idx] = data; else DB.products.push(data);
+        prodBase[id] = prodJson(data);
+        changed = true;
+      }
+      else if(localDirty && (data._u || 0) > (DB.products[idx]._u || 0)){
+        DB.products[idx] = data;
         prodBase[id] = prodJson(data);
         changed = true;
       }
@@ -1927,7 +1935,6 @@ function enterOffline(){
   try{ lu = JSON.parse(localStorage.getItem(LS_KEY + ":lastUser") || "null"); }catch(e){}
   if(!lu || !lu.uid) return false;
   offlineMode = true; offlineEmail = lu.email || "";
-  try{ localStorage.setItem(LS_KEY + ":offlineDirty", "1"); }catch(e){}
   hideAuthGate(); updateAccountUI(); applyTheme(); renderAll();
   setSync("Offline — data tersimpan di perangkat");
   return true;
@@ -1959,6 +1966,7 @@ function subscribeTenant(uid){
   fbUnsub = fbDoc.onSnapshot(snap=>{
     if(snap.metadata.hasPendingWrites) return;
     if(!snap.exists){
+      if(tenantExisted){ setSync("Dokumen toko tidak ditemukan"); return; }
       if(pendingShopName){ DB.settings.shopName = pendingShopName; pendingShopName = ""; }
       tenantReady = true;
       if(currentUser && DB.settings.ownerEmail !== currentUser.email) DB.settings.ownerEmail = currentUser.email;
@@ -1966,6 +1974,7 @@ function subscribeTenant(uid){
       if(!prodInitStarted){ prodInitStarted = true; initProds(null); }
       return;
     }
+    tenantExisted = true;
     const remote = snap.data();
     if(remote && remote.settings && DB.settings){
       let subChanged = false;
@@ -1976,8 +1985,39 @@ function subscribeTenant(uid){
       });
       if(subChanged){ try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){} renderSub(); }
     }
+    let offDirty = false;
+    try{ offDirty = localStorage.getItem(LS_KEY + ":offlineDirty") === "1"; }catch(e){}
+    if(offDirty && !mainMerged && remote){
+      mainMerged = true;
+      const keepProds2 = DB.products;
+      const mergedSettings = Object.assign({}, remote.settings || {}, DB.settings || {});
+      ["planUntil","createdAt","subRequest"].forEach(k=>{ if(remote.settings && remote.settings[k] !== undefined) mergedSettings[k] = remote.settings[k]; else delete mergedSettings[k]; });
+      const mergeArr = (loc, rem)=>{
+        const seen = {}, out = [];
+        (Array.isArray(loc) ? loc : []).forEach(it=>{ out.push(it); if(it && it.id !== undefined) seen[String(it.id)] = 1; });
+        (Array.isArray(rem) ? rem : []).forEach(it=>{ if(it && it.id !== undefined && !seen[String(it.id)]) out.push(it); });
+        return out;
+      };
+      applyingRemote = true;
+      DB = Object.assign({}, remote, {
+        settings: mergedSettings,
+        categories: mergeArr(DB.categories, remote.categories),
+        transactions: mergeArr(DB.transactions, remote.transactions),
+        held: mergeArr(DB.held, remote.held),
+        stockMoves: mergeArr(DB.stockMoves, remote.stockMoves),
+        customers: mergeArr(DB.customers, remote.customers),
+        suppliers: mergeArr(DB.suppliers, remote.suppliers),
+        purchases: mergeArr(DB.purchases, remote.purchases),
+        expenses: mergeArr(DB.expenses, remote.expenses),
+        products: keepProds2
+      });
+      DB._updatedAt = Date.now();
+      applyingRemote = false;
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+      applyTheme(); syncSettingsForm(); renderAll(); renderSub();
+    }
     const legacy = (!remote.settings || !remote.settings.splitV) && Array.isArray(remote.products) && remote.products.length ? remote.products : null;
-    if(remote && (remote._updatedAt||0) > (DB._updatedAt||0)){
+    if(remote && (remote._updatedAt||0) > (DB._updatedAt||0) && !(localDirty && tenantReady)){
       const keepProds = DB.products;
       applyingRemote = true;
       DB = remote;
@@ -2075,7 +2115,7 @@ function updateAccountUI(){
   if(na) na.style.display = isAdmin() ? "" : "none";
   renderSub();
 }
-save();
+try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
 
 /* ---------- tema & aksen ---------- */
 function applyTheme(){
@@ -3573,7 +3613,7 @@ document.getElementById("resetAll").onclick = async ()=>{
     if(!await dlgConfirm("Mulai dari nol? Semua produk & transaksi dihapus.", "Mulai")) return;
     if(!await dlgConfirm("Yakin? Tidak bisa kembali.", "Ya, Yakin")) return;
   }
-  DB.transactions = []; DB.held = []; DB.stockMoves = []; DB.products = []; cart = [];
+  DB.transactions = []; DB.held = []; DB.stockMoves = []; DB.products = []; DB.categories = []; DB.customers = []; DB.suppliers = []; DB.purchases = []; DB.expenses = []; cart = [];
   save(); pushNow(); renderAll();
   dlgAlert("Selesai — toko mulai dari nol.");
 };
@@ -3651,7 +3691,12 @@ restoreFileEl.addEventListener("change", async ()=>{
   if(!d || !Array.isArray(d.products) || !Array.isArray(d.transactions) || !d.settings){
     dlgAlert("File ini bukan cadangan Kasir Onga."); return;
   }
-  const info = (d.settings.shopName || "Toko") + " — " + d.products.length + " produk, " + d.transactions.length + " transaksi, " + (Array.isArray(d.customers) ? d.customers.length : 0) + " pelanggan.";
+  if(fbProdCol && !prodsReady){ dlgAlert("Sinkronisasi produk belum selesai. Tunggu sebentar, lalu coba lagi."); return; }
+  const info = (d.settings.shopName || "Toko") + " — " + d.products.length + " produk, " + d.transactions.length + " transaksi, " + (Array.isArray(d.customers) ? d.customers.length : 0) + " pelanggan." + (payload.exportedAt ? " Cadangan dibuat " + new Date(payload.exportedAt).toLocaleString("id-ID") + "." : "");
+  const newestLocal = (DB.transactions || []).reduce((m, t)=>Math.max(m, t.ts || 0), 0);
+  if(payload.exportedAt && newestLocal > payload.exportedAt){
+    if(!await dlgConfirm("Cadangan ini lebih LAMA dari data sekarang. Transaksi setelah " + new Date(payload.exportedAt).toLocaleString("id-ID") + " akan hilang. Lanjutkan?", "Tetap Pulihkan")) return;
+  }
   if(currentUser){ if(!await askPassword("Pulihkan Cadangan", "Pulihkan")) return; }
   else { if(!await dlgConfirm("Ganti semua data toko dengan cadangan ini? " + info, "Pulihkan")) return; }
   const keep = {};
@@ -3661,8 +3706,11 @@ restoreFileEl.addEventListener("change", async ()=>{
   if(!Array.isArray(DB.held)) DB.held = [];
   if(!Array.isArray(DB.stockMoves)) DB.stockMoves = [];
   if(!Array.isArray(DB.customers)) DB.customers = [];
+  if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
+  if(!Array.isArray(DB.purchases)) DB.purchases = [];
   if(!Array.isArray(DB.expenses)) DB.expenses = [];
   DB.settings = Object.assign({}, DB.settings, keep, {splitV: 1});
+  prodBase = {};
   cart = [];
   save(); pushNow(); renderAll(); syncSettingsForm();
   dlgAlert("Cadangan dipulihkan. " + info);
@@ -4059,7 +4107,7 @@ async function deleteAccountFlow(){
       await fbDoc.delete(); fbDoc = null;
     }
     await user.delete();
-    try{ localStorage.removeItem(LS_KEY); }catch(e){}
+    try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY + ":lastUser"); localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){}
     await dlgAlert("Akun dan data toko sudah dihapus.");
     location.reload();
   }catch(e){

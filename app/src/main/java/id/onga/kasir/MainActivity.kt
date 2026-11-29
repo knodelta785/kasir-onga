@@ -77,7 +77,7 @@ class MainActivity : AppCompatActivity() {
         progressBar = findViewById(R.id.progressBar)
 
         findViewById<ImageButton>(R.id.btnRefresh).setOnClickListener { webView.reload() }
-        findViewById<ImageButton>(R.id.btnPrint).setOnClickListener { printCurrentPage() }
+
 
         webView.settings.apply {
             javaScriptEnabled = true
