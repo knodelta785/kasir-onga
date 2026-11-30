@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-56";
+var APP_BUILD = "20261130-57";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -37,7 +37,7 @@ html[data-theme="dark"]{
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html{overflow-x:clip}
 body{overflow-x:hidden}
-body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text)}
+body{margin:0; font-family:'Plus Jakarta Sans',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text)}
 button{font-family:inherit; cursor:pointer; color:inherit}
 input,select,textarea{font-family:inherit; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); width:100%}
 input:focus,select:focus{outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent)}
@@ -45,7 +45,7 @@ label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px}
 
 /* ===== Layout ===== */
 header.topbar{position:sticky; top:0; z-index:30; background:var(--accent); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 14px}
-header.topbar .brand{font-weight:800; font-size:19px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+header.topbar .brand{font-weight:800; font-size:20px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 header.topbar .iconbtn{background:rgba(255,255,255,.15); border:none; color:#fff; width:38px; height:38px; border-radius:10px; font-size:18px}
 nav.tabs{position:sticky; top:58px; z-index:29; background:var(--surface); border-bottom:1px solid var(--border); display:flex; overflow-x:auto; scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
@@ -62,7 +62,7 @@ h2{margin:4px 0 12px; font-size:19px}
 .btn.green{background:var(--green); color:#fff; border-color:var(--green)}
 .btn.red{background:var(--red); color:#fff; border-color:var(--red)}
 .btn.block{width:100%}
-.btn.sm{padding:7px 11px; font-size:13px}
+.btn.sm{padding:7px 11px; font-size:13.5px}
 .row{display:flex; gap:10px; align-items:center}
 .row.wrap{flex-wrap:wrap}
 .spacer{flex:1}
@@ -107,13 +107,13 @@ td.num,th.num{text-align:right; white-space:nowrap}
 .prod .qty{position:absolute; top:8px; right:8px; background:var(--accent); color:#fff; min-width:24px; height:24px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; padding:0 6px}
 .ls-head{width:100%; background:none; border:none; font:inherit; font-weight:800; text-align:left; padding:2px 0; cursor:pointer; color:var(--text); display:flex; justify-content:space-between; align-items:center}
 .ls-list{margin-top:6px; max-height:264px; overflow-y:auto}
-.ls-row{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--border); font-size:13.5px}
+.ls-row{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--border); font-size:14px}
 .ls-row b{white-space:nowrap}
 .ls-zero{color:#dc2626}
 .nostock-row{display:flex; align-items:center; gap:8px; margin-top:12px; font-weight:600; cursor:pointer}
 .nostock-row input{width:18px; height:18px; flex:0 0 auto; accent-color:var(--accent)}
 .catchips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
-.catchips button{border:none; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:6px 13px; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer}
+.catchips button{border:none; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:6px 13px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer}
 .catchips button.on{background:var(--accent); color:#fff}
 .prod.out{opacity:.45}
 .cart-items{display:grid; grid-template-columns:minmax(0,1fr); width:100%; box-sizing:border-box; gap:8px; max-height:320px; overflow:auto; scrollbar-width:thin}
@@ -147,10 +147,10 @@ td.num,th.num{text-align:right; white-space:nowrap}
 .bars{display:flex; align-items:flex-end; gap:6px; height:150px; padding-top:10px}
 .bars .bar{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0}
 .bars .bar i{display:block; width:100%; max-width:38px; background:var(--accent); border-radius:6px 6px 0 0}
-.bars .bar span{font-size:11px; color:var(--muted); white-space:nowrap}
+.bars .bar span{font-size:11.5px; color:var(--muted); white-space:nowrap}
 .bars.swipe{overflow-x:auto; scrollbar-width:thin; padding-bottom:6px}
 .bars.swipe .bar{flex:0 0 36px}
-.bars .bar b{font-size:11px}
+.bars .bar b{font-size:11.5px}
 
 /* Gerbang masuk / daftar (multi-toko) — tampilan premium */
 .authgate{position:fixed; inset:0; z-index:300; display:none; align-items:flex-start; justify-content:center; overflow:auto; padding:36px 16px 26px;
@@ -163,9 +163,10 @@ td.num,th.num{text-align:right; white-space:nowrap}
 .authgate .brandmark{margin:0 auto 12px; display:flex; align-items:center; justify-content:center}
 .authgate .brandmark img{width:118px; height:118px; border-radius:28px; box-shadow:0 18px 36px rgba(2,6,23,.4)}
 header.topbar .brandlogo{width:44px; height:44px; flex:none; border-radius:14px; object-fit:cover; box-shadow:0 0 0 2px rgba(255,255,255,.92), 0 4px 10px rgba(2,6,23,.35)}
-@font-face{font-family:'Plus Jakarta Sans'; src:url('fonts/pjs.woff2') format('woff2'); font-weight:700 800; font-display:swap}
+@font-face{font-family:'Plus Jakarta Sans'; src:url('fonts/pjs.woff2') format('woff2'); font-weight:200 800; font-display:swap}
+@font-face{font-family:'Great Vibes'; src:url('fonts/gv.woff2') format('woff2'); font-weight:400; font-display:swap}
 .brandwrap{flex:1; min-width:0}
-.brandeyebrow{font-family:'Plus Jakarta Sans',sans-serif; font-size:9.5px; font-weight:700; letter-spacing:2.4px; text-transform:uppercase; color:rgba(255,255,255,.72); line-height:1.1}
+.brandeyebrow{font-family:'Plus Jakarta Sans',sans-serif; font-size:11px; font-weight:700; letter-spacing:2.4px; text-transform:uppercase; color:rgba(255,255,255,.72); line-height:1.1}
 header.topbar .brand{font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; letter-spacing:-.2px; line-height:1.15}
 #amShop{font-family:'Plus Jakarta Sans',sans-serif}
 .authgate .logo{font-size:27px; font-weight:800; text-align:center; color:#fff; letter-spacing:.2px}
@@ -193,10 +194,10 @@ html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bot
 .field .eye{position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; padding:9px; cursor:pointer; color:var(--muted); display:flex}
 .field .eye.on{color:var(--accent)}
 .authgate .skiplink{color:var(--accent); font-weight:600; text-decoration:none}
-.authfeats{display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin-top:18px; color:rgba(255,255,255,.94); font-size:12.5px; font-weight:600}
+.authfeats{display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin-top:18px; color:rgba(255,255,255,.94); font-size:13px; font-weight:600}
 .authfeats .f{display:flex; align-items:center; gap:6px}
 .authfeats svg{width:16px; height:16px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
-.authfoot{text-align:center; color:rgba(255,255,255,.65); font-size:12px; margin-top:14px}
+.authfoot{text-align:center; color:rgba(255,255,255,.65); font-size:12.5px; margin-top:14px}
 
 @media print{
   body *{visibility:hidden}
@@ -211,7 +212,7 @@ html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bot
 @media (max-width:640px){
   main{padding:10px}
   header.topbar{padding:9px 10px}
-  header.topbar .brand{font-size:16px}
+  header.topbar .brand{font-size:17px}
   nav.tabs{top:54px}
   nav.tabs button{padding:11px 9px; font-size:13.5px}
   .pgage{gap:8px}
@@ -250,7 +251,7 @@ h2{font-size:20px; font-weight:800; letter-spacing:-.2px; margin:2px 0 14px}
 
 /* Header: ramping, gradasi mengikuti aksen */
 header.topbar{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 74%, #0b1220)); padding:10px 16px; min-height:56px; gap:8px; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent)}
-header.topbar .brand{font-size:17px; font-weight:800; letter-spacing:.1px}
+header.topbar .brand{font-size:18px; font-weight:800; letter-spacing:.1px}
 header.topbar .iconbtn{width:37px; height:37px; border-radius:12px; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:17px; flex:none}
 header.topbar .iconbtn:active{transform:scale(.94)}
 #syncStatus{font-weight:600}
@@ -272,9 +273,9 @@ input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent)
 label{font-size:12.5px; font-weight:600; letter-spacing:.2px; margin:12px 0 5px}
 
 /* Statistik & tabel */
-.stat .label{font-size:11.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase}
+.stat .label{font-size:12.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase}
 .stat .value{font-size:23px; font-weight:800; letter-spacing:-.3px}
-th{font-size:11.5px; letter-spacing:.5px; text-transform:uppercase}
+th{font-size:12px; letter-spacing:.5px; text-transform:uppercase}
 td{padding:10px 6px}
 
 /* Produk & kasir */
@@ -301,7 +302,7 @@ td{padding:10px 6px}
 @media (max-width:899px){
   main{padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
   header.topbar{padding:9px 12px; min-height:54px}
-  header.topbar .brand{font-size:16px}
+  header.topbar .brand{font-size:17px}
   h2{font-size:18px}
   .stat .value{font-size:20px}
   .prod{padding:10px 8px; border-radius:14px}
@@ -411,7 +412,7 @@ body[data-page="kasir"] .headsearch{display:flex}
 .headsearch input:focus{box-shadow:0 6px 18px rgba(2,6,23,.22), 0 0 0 3px rgba(255,255,255,.45)}
 #holdListBtn{
   height:48px; border:none; border-radius:15px; padding:0 14px;
-  background:rgba(255,255,255,.22); color:#fff; font-weight:700; font-size:13.5px;
+  background:rgba(255,255,255,.22); color:#fff; font-weight:700; font-size:14px;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);
   cursor:pointer; white-space:nowrap; font-family:inherit;
 }
@@ -419,7 +420,7 @@ body[data-page="kasir"] .headsearch{display:flex}
 @media (max-width:899px){
   header.topbar{padding:13px 14px 15px; gap:10px}
   .headsearch input{height:46px; font-size:16px}
-  #holdListBtn{height:46px; padding:0 11px; font-size:12.5px}
+  #holdListBtn{height:46px; padding:0 11px; font-size:13px}
 }
 @media (min-width:900px){
   header.topbar{position:static}
@@ -475,7 +476,7 @@ nav.tabs button .ti svg, .home-tile .ti svg{display:block}
 .home-grid .home-tile:nth-child(8) .ti{background:#e2e8f0; color:#475569}
 /* bilah navigasi bawah */
 #bottomNav{position:fixed; left:0; right:0; bottom:0; z-index:56; background:var(--surface); border-top:1px solid var(--border); display:none; box-shadow:0 -4px 18px rgba(15,23,42,.06)}
-#bottomNav button{flex:1; background:none; border:none; padding:7px 0 9px; font-size:11px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; min-height:58px; font-family:inherit}
+#bottomNav button{flex:1; background:none; border:none; padding:7px 0 9px; font-size:11.5px; font-weight:600; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; min-height:58px; font-family:inherit}
 #bottomNav button.active{color:var(--accent); font-weight:700}
 @media(max-width:1023px){ #bottomNav{display:flex} main{padding-bottom:74px} #cartBar{bottom:78px} body[data-page="beranda"] main{padding-bottom:150px} }
 body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"] #bottomNav [data-bnav="riwayat"]{display:none}
@@ -483,8 +484,8 @@ body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"
 .prodlist.asgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
 .gtile{position:relative; border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:8px; text-align:left; cursor:pointer; color:var(--text); font:inherit; box-shadow:var(--shadow)}
 .gtile img, .gtile .gph{width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:38px; background:var(--surface2)}
-.gtile .gnm{font-weight:600; font-size:12.5px; line-height:1.3; margin-top:7px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:32px}
-.gtile .gpr{font-weight:800; font-size:13px; color:var(--accent); margin-top:2px}
+.gtile .gnm{font-weight:600; font-size:13.5px; line-height:1.3; margin-top:7px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:36px}
+.gtile .gpr{font-weight:800; font-size:14px; color:var(--accent); margin-top:2px}
 .gtile.out{opacity:.45}
 .gtile .qtyb{position:absolute; top:12px; right:12px}
 /* tombol uang gaya uang kertas */
@@ -492,9 +493,9 @@ body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"
 .cashchips .chip{min-height:64px; border:none; border-radius:12px; color:#fff; text-align:left; padding:9px 12px 9px 17px; overflow:hidden; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35), 0 3px 8px rgba(15,35,80,.18)}
 .cashchips .chip::before{content:""; position:absolute; right:-16px; top:-16px; width:70px; height:70px; border-radius:50%; border:10px solid rgba(255,255,255,.20)}
 .cashchips .chip::after{content:""; position:absolute; left:0; top:0; bottom:0; width:7px; background:rgba(255,255,255,.35)}
-.cashchips .chip .nrp{display:block; font-size:9px; letter-spacing:2px; font-weight:700; opacity:.85}
+.cashchips .chip .nrp{display:block; font-size:10px; letter-spacing:2px; font-weight:700; opacity:.85}
 .cashchips .chip .nval{display:block; font-size:20px; font-weight:800; line-height:1.15; text-shadow:0 1px 2px rgba(0,0,0,.25)}
-.cashchips .chip .nname{display:block; font-size:8px; letter-spacing:1.2px; opacity:.75; font-weight:600}
+.cashchips .chip .nname{display:block; font-size:9.5px; letter-spacing:1.2px; opacity:.75; font-weight:600}
 .cashchips .chip[data-cash="100000"]{background:linear-gradient(120deg,#b03a5b,#d1607e)}
 .cashchips .chip[data-cash="50000"]{background:linear-gradient(120deg,#1d5fa8,#3a86c8)}
 .cashchips .chip[data-cash="20000"]{background:linear-gradient(120deg,#1e8449,#35a35f)}
@@ -528,8 +529,8 @@ body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"
 .gtile .stepper{position:absolute; right:6px; bottom:6px}
 .prow .stepper{flex:none; margin-left:8px}
 .gtile{padding:6px}
-.gtile .gnm{font-size:12px; min-height:30px; margin-top:5px}
-.gtile .gpr{font-size:12.5px}
+.gtile .gnm{font-size:13px; min-height:34px; margin-top:5px}
+.gtile .gpr{font-size:13.5px}
 .prodlist.asgrid{gap:8px}
 .chips button{min-height:40px; padding:8px 14px}
 .cashchips .chip{min-height:58px}
@@ -567,8 +568,8 @@ body[data-role="kasir"] .home-tile[data-goto="pengeluaran"]{display:none}
 .insrow .ic{font-size:17px; line-height:1.25}
 .up{color:#16a34a; font-weight:700}
 .down{color:#dc2626; font-weight:700}
-.stat .sub{font-size:12px; margin-top:3px; color:var(--muted)}
-.bars .bar b{font-size:11px; white-space:nowrap}
+.stat .sub{font-size:12.5px; margin-top:3px; color:var(--muted)}
+.bars .bar b{font-size:11.5px; white-space:nowrap}
 .bars .bar span{white-space:nowrap}
 /* ===== Harga grosir bertingkat + struk JPG (build 20261128-08) ===== */
 .trow{display:flex; gap:8px; margin-bottom:8px}
@@ -591,12 +592,12 @@ body[data-role="kasir"] .home-tile[data-goto="pengeluaran"]{display:none}
 .plancard .ppm{font-size:12px; color:var(--muted); margin-top:1px}
 .plancard .ppr{margin-left:auto; text-align:right}
 .plancard .ppr b{font-size:18px; font-weight:800; font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-.plancard .ppr span{display:block; font-size:11px; color:var(--muted)}
-.plancard .pbadge{position:absolute; top:-11px; right:14px; background:#f59e0b; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:.5px; padding:4px 10px; border-radius:999px; box-shadow:0 4px 10px rgba(245,158,11,.45)}
-.plancard .hemat{display:inline-block; background:#dcfce7; color:#15803d; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; margin-left:6px; vertical-align:2px}
+.plancard .ppr span{display:block; font-size:11.5px; color:var(--muted)}
+.plancard .pbadge{position:absolute; top:-11px; right:14px; background:#f59e0b; color:#fff; font-size:11px; font-weight:800; letter-spacing:.5px; padding:4px 10px; border-radius:999px; box-shadow:0 4px 10px rgba(245,158,11,.45)}
+.plancard .hemat{display:inline-block; background:#dcfce7; color:#15803d; font-size:11px; font-weight:800; padding:2px 7px; border-radius:999px; margin-left:6px; vertical-align:2px}
 .paywall .plancard{background:#fff; border-color:transparent}
 .paywall .plancard.best{border-color:#22c55e; background:#fff}
-.pwsteps{display:flex; align-items:center; justify-content:center; gap:7px; margin:16px 0 12px; font-size:11.5px; color:#dbeafe; flex-wrap:wrap}
+.pwsteps{display:flex; align-items:center; justify-content:center; gap:7px; margin:16px 0 12px; font-size:12px; color:#dbeafe; flex-wrap:wrap}
 .pwsteps b{background:rgba(255,255,255,.18); border-radius:999px; padding:5px 10px; font-weight:700}
 #subBarWrap{height:8px; background:var(--surface2); border-radius:999px; overflow:hidden; margin:0 0 10px}
 #subBar{height:100%; background:var(--accent); border-radius:999px; transition:width .4s}
@@ -612,7 +613,7 @@ body[data-role="kasir"] .home-tile[data-goto="pengeluaran"]{display:none}
 .pindot{width:14px; height:14px; border-radius:50%; border:2px solid var(--muted); transition:background .1s}
 .pindot.f{background:var(--accent); border-color:var(--accent)}
 .pindots.off{opacity:.35}
-.pinlbl{text-align:center; font-size:12px; color:var(--muted); font-weight:700; letter-spacing:1px; margin-top:10px}
+.pinlbl{text-align:center; font-size:12.5px; color:var(--muted); font-weight:700; letter-spacing:1px; margin-top:10px}
 .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px}
 .keypad button{height:56px; font-size:22px; font-weight:700; border-radius:14px; border:1px solid var(--border); background:var(--surface2); color:var(--text); cursor:pointer; font-family:inherit}
 .keypad button:active{background:var(--accent-soft)}
@@ -661,10 +662,10 @@ nav.tabs.open{transform:none}
 nav.tabs .dhead{padding:18px 16px 12px; border-bottom:1px solid var(--border)}
 nav.tabs .dhead .dshop{font-weight:800; font-size:17px; margin-top:8px}
 nav.tabs .dhead .dmail{color:var(--muted); font-size:12.5px}
-.dsub{display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#dcfce7; color:#15803d}
+.dsub{display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:700; background:#dcfce7; color:#15803d}
 .dsub.warn{background:#fef3c7; color:#92400e}
 .dsub.bad{background:#fee2e2; color:#b91c1c}
-nav.tabs .dsec{padding:14px 16px 4px; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--muted)}
+nav.tabs .dsec{padding:14px 16px 4px; font-size:11.5px; font-weight:800; letter-spacing:.08em; color:var(--muted)}
 nav.tabs button{display:flex; flex-direction:row; flex:none; justify-content:flex-start; align-items:center; gap:12px; width:100%; padding:11px 16px; border:none; background:none; font:inherit; font-size:15px; color:var(--text); cursor:pointer; text-align:left; border-radius:0}
 nav.tabs button .ti{font-size:19px; width:26px; text-align:center}
 nav.tabs button.active{background:var(--accent-soft); color:var(--accent); font-weight:700}
@@ -686,7 +687,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 .prow div.pthumb{display:flex; align-items:center; justify-content:center; font-size:24px}
 .prow .pinfo{flex:1; min-width:0}
 .prow .nm{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.prow .meta{color:var(--muted); font-size:12.5px; margin-top:1px}
+.prow .meta{color:var(--muted); font-size:13px; margin-top:1px}
 .prow .qtyb{background:var(--accent); color:#fff; min-width:26px; height:26px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; padding:0 7px; flex:none}
 /* bar hijau melayang ala Kasir Pintar */
 #cartBackdrop{position:fixed; inset:0; background:rgba(10,16,40,.45); z-index:65; display:none}
@@ -714,7 +715,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
 @media(min-width:1024px){ #cartBar{display:none!important} }
 /* beranda */
 .homehero{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000)); color:#fff; border-radius:20px; padding:20px; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 35%, transparent)}
-.homehero .hh-label{font-size:13px; opacity:.85}
+.homehero .hh-label{font-size:13.5px; opacity:.85}
 .homehero .hh-omzet{font-size:30px; font-weight:800; margin:2px 0}
 .homehero .hh-sub{font-size:13.5px; opacity:.9}
 .homehero .btn{margin-top:14px; background:#fff; color:var(--accent); border:none; font-weight:800}
@@ -728,7 +729,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .prodrow div.pthumb{display:flex; align-items:center; justify-content:center; font-size:24px}
 .prodrow .pinfo{flex:1; min-width:0}
 .prodrow .nm{font-weight:700; font-size:15px}
-.prodrow .meta{color:var(--muted); font-size:12.5px; margin-top:1px}
+.prodrow .meta{color:var(--muted); font-size:13px; margin-top:1px}
 .prodrow .pacts{display:flex; gap:6px; flex:none}
 /* foto produk di form */
 .photorow{display:flex; align-items:center; gap:12px; margin-top:12px}
@@ -737,21 +738,21 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .chips button{flex:0 1 auto}
 /* Laporan visual — hero grafik + chip statistik + batang segmen kategori */
 .rep-hero{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 76%, #0a1030)); border-radius:22px; padding:18px; color:#fff; margin-top:14px; box-shadow:var(--shadow)}
-.rep-hero .hlab{font-size:12px; color:rgba(255,255,255,.78)}
+.rep-hero .hlab{font-size:12.5px; color:rgba(255,255,255,.78)}
 .rep-hero .hval{font-family:'Plus Jakarta Sans',sans-serif; font-size:27px; font-weight:800; margin:2px 0 10px}
-.gchip{display:inline-block; background:var(--green); color:#fff; font-size:11px; font-weight:700; padding:4px 11px; border-radius:999px}
+.gchip{display:inline-block; background:var(--green); color:#fff; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px}
 .gchip.down{background:var(--red)}
 .gchip.flat{background:rgba(255,255,255,.22)}
 .rep-hero .bars{height:138px}
 .rep-hero .bar i{background:#fff}
 .rep-hero .bar span{color:rgba(255,255,255,.78)}
-.rep-hero .hcap{font-size:11px; color:rgba(255,255,255,.78); margin-top:8px}
+.rep-hero .hcap{font-size:12px; color:rgba(255,255,255,.78); margin-top:8px}
 .statchips{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px}
 .sstat{background:var(--surface); border-radius:18px; padding:12px; box-shadow:var(--shadow)}
 .sstat .dot{width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:8px}
 .sstat .dot svg{width:19px; height:19px}
-.sstat .v{font-weight:800; font-size:14.5px; line-height:1.15}
-.sstat .l{font-size:10.5px; color:var(--muted); margin-top:2px}
+.sstat .v{font-weight:800; font-size:15px; line-height:1.15}
+.sstat .l{font-size:11.5px; color:var(--muted); margin-top:2px}
 .segbar{display:flex; gap:4px}
 .seg{height:30px; border-radius:15px; color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; min-width:30px; overflow:hidden; white-space:nowrap}
 .segleg{margin-top:10px; display:flex; flex-direction:column; gap:7px}
@@ -760,13 +761,13 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .segleg .sr{margin-left:auto; color:var(--muted); font-weight:600; white-space:nowrap}
 /* Beranda kustom — kotak besar + 2 kartu bisa dipilih isinya */
 .homehero{position:relative}
-.hh-cfg{position:absolute; top:14px; right:14px; background:rgba(255,255,255,.2); color:#fff; border:none; border-radius:999px; padding:7px 13px; font-size:12px; font-weight:700; cursor:pointer}
+.hh-cfg{position:absolute; top:14px; right:14px; background:rgba(255,255,255,.2); color:#fff; border:none; border-radius:999px; padding:7px 13px; font-size:12.5px; font-weight:700; cursor:pointer}
 .home-cards{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
 .hcard{background:var(--surface); border-radius:18px; padding:12px; box-shadow:var(--shadow); display:flex; gap:10px; align-items:center}
 .hcard .dot{width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 auto}
 .hcard .dot svg{width:20px; height:20px}
-.hcard .v{font-weight:800; font-size:14.5px; line-height:1.15}
-.hcard .l{font-size:10.5px; color:var(--muted); margin-top:2px}
+.hcard .v{font-weight:800; font-size:15.5px; line-height:1.15}
+.hcard .l{font-size:12px; color:var(--muted); margin-top:2px}
 .hcard.warn .v{color:var(--red)}
 </style>
 </head>
@@ -1397,7 +1398,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
 
 <div id="bootSplash" style="position:fixed; inset:0; z-index:400; background:linear-gradient(135deg, #2563eb, #1e40af); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; color:#fff">
   <img src="logo.png" alt="" style="width:84px; height:84px; border-radius:20px">
-  <div style="font-weight:800; font-size:19px">Kasir Onga</div>
+  <div style="font-family:'Great Vibes',cursive; font-size:37px; line-height:1.15">Kasir Onga</div>
   <div style="opacity:.85; font-size:13px">Memuat…</div>
 </div>
 
@@ -2318,13 +2319,15 @@ function initFirebase(){
   if(!window.firebase || !FIREBASE_CONFIG.apiKey){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); updateAccountUI(); if(window.authShowErr) authShowErr("Tidak dapat terhubung ke server. Periksa internet, lalu muat ulang halaman."); } return; }
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
-    setTimeout(()=>{ if(!currentUser && !offlineMode) showAuthGate(); }, 6000);
+    let authAnswered = false;
+    setTimeout(()=>{ if(!authAnswered && !offlineMode){ if(!enterOffline()) showAuthGate(); } }, 15000);
     fbDb = firebase.firestore();
     try{ fbDb.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
     firebase.auth().onAuthStateChanged(user=>{
+      authAnswered = true;
       currentUser = user || null;
       updateAccountUI();
-      if(user){ claimDbFor(user.uid); try{ localStorage.setItem(LS_KEY + ":lastUser", JSON.stringify({uid: user.uid, email: user.email})); }catch(e){} hideAuthGate(); subscribeTenant(user.uid); loadPricing(); loadImgSearch(); }
+      if(user){ offlineMode = false; claimDbFor(user.uid); try{ localStorage.setItem(LS_KEY + ":lastUser", JSON.stringify({uid: user.uid, email: user.email})); }catch(e){} hideAuthGate(); subscribeTenant(user.uid); loadPricing(); loadImgSearch(); }
       else{
         if(fbUnsub){ fbUnsub(); fbUnsub = null; }
         if(fbProdUnsub){ fbProdUnsub(); fbProdUnsub = null; }
@@ -2573,7 +2576,7 @@ function gotoPage(page){
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active", p.id==="page-"+page));
   if(page === "admin") loadAdmin();
   closeDrawer();
-  renderAll();
+  renderPageNow(page);
   backRearmNow();
   syncWakeLock();
 }
@@ -2841,8 +2844,8 @@ let cartCust = null; // pelanggan terpilih di keranjang {id, name}
 function renderKasir(){
   // chips kategori: Terlaris + kategori (tanpa "Semua"; membungkus ke baris berikutnya)
   const chips = [{id:"terlaris", name:"Terlaris"}, ...DB.categories];
-  document.getElementById("catChips").innerHTML = chips.map(c=>
-    `<button class="${activeCat===c.id?"active":""}" data-cat="${c.id}">${esc(c.name)}</button>`).join("");
+  setHTML(document.getElementById("catChips"), chips.map(c=>
+    `<button class="${activeCat===c.id?"active":""}" data-cat="${c.id}">${esc(c.name)}</button>`).join(""));
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const matchQ = p => !q || p.name.toLowerCase().includes(q) || (p.sku||"").toLowerCase().includes(q) || (p.barcode||"").includes(q);
   const soldMap = {};
@@ -2877,10 +2880,10 @@ function renderKasir(){
   };
   const useGrid = !q; /* semua tampilan tanpa pencarian memakai grid foto seperti Terlaris */
   grid.classList.toggle("asgrid", useGrid);
-  grid.innerHTML = list.length ? (useGrid ? list.map(tile).join("") : list.map(row).join("")) : `<div class="empty">Produk tidak ditemukan.</div>`;
+  setHTML(grid, list.length ? (useGrid ? list.map(tile).join("") : list.map(row).join("")) : `<div class="empty">Produk tidak ditemukan.</div>`);
   // keranjang
   const box = document.getElementById("cartItems");
-  box.innerHTML = cart.length ? cart.map(c=>{
+  setHTML(box, cart.length ? cart.map(c=>{
     const p = prodById(c.productId); if(!p) return "";
     return `<div class="cart-item">
       <div class="nm">${esc(p.name)}<div class="muted small">${rp(effPrice(p,c.qty))} × ${c.qty} = ${rp(effPrice(p,c.qty)*c.qty)}${effPrice(p,c.qty)!==p.price?` <b style="color:#16a34a">Grosir</b>`:""}</div></div>
@@ -2889,7 +2892,7 @@ function renderKasir(){
       </div>
       <button class="btn sm red" data-del="${p.id}">✕</button>
     </div>`;
-  }).join("") : `<div class="empty">Keranjang kosong.<br>Ketuk produk untuk menambah.</div>`;
+  }).join("") : `<div class="empty">Keranjang kosong.<br>Ketuk produk untuk menambah.</div>`);
   calcCart();
   document.getElementById("holdCount").textContent = DB.held.length;
 }
@@ -4791,7 +4794,14 @@ document.getElementById("xpList").addEventListener("click", e=>{
   if(eb) openXpForm(eb.dataset.xedit);
   if(db){ const id = db.dataset.xdel; ownerGate("Hapus pengeluaran ini?").then(ok=>{ if(!ok) return; DB.expenses = (DB.expenses||[]).filter(x=>String(x.id)!==String(id)); save(); renderPengeluaran(); renderLaporan(); }); }
 });
-function renderAll(){ renderBeranda(); renderKasir(); renderProduk(); renderRiwayat(); renderLaporan(); renderAnalisa(); renderPelanggan(); renderPiutang(); renderSupplier(); renderPembelian(); renderPengeluaran(); }
+const PAGE_RENDER = {beranda:renderBeranda, kasir:renderKasir, produk:renderProduk, riwayat:renderRiwayat, laporan:renderLaporan, analisa:renderAnalisa, pelanggan:renderPelanggan, piutang:renderPiutang, supplier:renderSupplier, pembelian:renderPembelian, pengeluaran:renderPengeluaran};
+const dirtyPages = new Set(Object.keys(PAGE_RENDER));
+function renderAll(){
+  const cur = document.body.dataset.page || "beranda";
+  Object.keys(PAGE_RENDER).forEach(p=>{ if(p === cur){ PAGE_RENDER[p](); dirtyPages.delete(p); } else dirtyPages.add(p); });
+}
+function renderPageNow(p){ const f = PAGE_RENDER[p]; if(f){ f(); dirtyPages.delete(p); } }
+function setHTML(el, html){ if(el && el._koHtml !== html){ el.innerHTML = html; el._koHtml = html; } }
 /* ---------- Ikatan gerbang masuk ---------- */
 document.getElementById("tabLogin").addEventListener("click", ()=>setAuthMode("login"));
 document.getElementById("tabRegister").addEventListener("click", ()=>setAuthMode("register"));
