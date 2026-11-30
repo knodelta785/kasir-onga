@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-60";
+var APP_BUILD = "20261130-61";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -2844,8 +2844,10 @@ let payMethod = "Tunai";
 let activeCat = "terlaris";
 let lastTx = null;
 let cartCust = null; // pelanggan terpilih di keranjang {id, name}
+let cartFromVoid = null; // id transaksi batal yang sedang dilanjutkan (hasilnya berlabel DIEDIT)
 
 function renderKasir(){
+  if(!cart.length) cartFromVoid = null;
   // chips kategori: Terlaris + kategori (tanpa "Semua"; membungkus ke baris berikutnya)
   const chips = [{id:"terlaris", name:"Terlaris"}, ...DB.categories];
   setHTML(document.getElementById("catChips"), chips.map(c=>
@@ -3039,7 +3041,7 @@ document.getElementById("payMethods").addEventListener("click", e=>{
   }
   calcCart();
 });
-document.getElementById("clearCartBtn").onclick = ()=>{ cart=[]; cartCust=null; syncCustBtn(); document.getElementById("discountInput").value=""; document.getElementById("cashInput").value=""; document.getElementById("debtPaid").value=""; cashResetCounts(); renderKasir(); };
+document.getElementById("clearCartBtn").onclick = ()=>{ cart=[]; cartFromVoid=null; cartCust=null; syncCustBtn(); document.getElementById("discountInput").value=""; document.getElementById("cashInput").value=""; document.getElementById("debtPaid").value=""; cashResetCounts(); renderKasir(); };
 /* Piutang: nominal "dibayar sekarang" dengan format titik */
 function debtPaidVal(){ const el = document.getElementById("debtPaid"); return el ? (parseInt((el.value||"").replace(/[^\d]/g,""), 10) || 0) : 0; }
 document.getElementById("debtPaid").addEventListener("input", e=>{
@@ -3050,7 +3052,7 @@ document.getElementById("debtPaid").addEventListener("input", e=>{
 document.getElementById("holdBtn").onclick = ()=>{
   if(!cart.length){ dlgAlert("Keranjang masih kosong."); return; }
   DB.held.push({id:uid(), ts:Date.now(), cart:JSON.parse(JSON.stringify(cart)), discount:document.getElementById("discountInput").value, discountType:document.getElementById("discountType").value, custId:cartCust?cartCust.id:"", custName:cartCust?cartCust.name:""});
-  save(); cart=[]; cartCust=null; syncCustBtn(); document.getElementById("discountInput").value=""; renderKasir();
+  save(); cart=[]; cartFromVoid=null; cartCust=null; syncCustBtn(); document.getElementById("discountInput").value=""; renderKasir();
   dlgAlert("Pesanan disimpan dulu.");
 };
 document.getElementById("holdListBtn").onclick = ()=>{
@@ -3068,7 +3070,7 @@ document.getElementById("holdList").addEventListener("click", async e=>{
   if(r){
     const h = DB.held.find(x=>x.id===r.dataset.resume); if(!h) return;
     if(cart.length && !await dlgConfirm("Keranjang sekarang akan diganti dengan pesanan yang disimpan. Lanjutkan?", "Ganti")) return;
-    cart = h.cart; document.getElementById("discountInput").value = h.discount||""; document.getElementById("discountType").value = h.discountType||"rp";
+    cart = h.cart; cartFromVoid = null; document.getElementById("discountInput").value = h.discount||""; document.getElementById("discountType").value = h.discountType||"rp";
     cartCust = h.custId ? {id:h.custId, name:h.custName||"Pelanggan"} : null; syncCustBtn();
     DB.held = DB.held.filter(x=>x.id!==h.id); save(); closeModals(); renderKasir();
   }
@@ -3088,6 +3090,7 @@ document.getElementById("payBtn").onclick = ()=>{
   } else cash = total;
   const items = cart.map(c=>{ const p=prodById(c.productId); return {productId:p.id, name:p.name, price:effPrice(p,c.qty), cost:p.cost, qty:c.qty, noStock:!!p.noStock}; });
   const tx = {id:uid(), ts:Date.now(), items, subtotal, discount:disc, total, pay:payMethod, cash, change, voided:false};
+  if(cartFromVoid){ tx.edited = true; tx.editedFrom = cartFromVoid; cartFromVoid = null; }
   if(cartCust){ tx.custId = cartCust.id; tx.custName = cartCust.name; }
   if(payMethod==="Piutang"){
     tx.due = document.getElementById("debtDue").value || todayStr(new Date(Date.now() + 7*864e5));
@@ -3914,14 +3917,31 @@ function renderRiwayat(){
         ${!tx.voided && txDebt(tx)>0?`<span class="badge warn">Sisa piutang ${rp(txDebt(tx))}</span>`:""}
         ${!tx.voided && tx.pay==="Piutang" && txDebt(tx)===0?`<span class="badge">Lunas</span>`:""}
         ${tx.voided?`<span class="badge warn">DIBATALKAN</span>`:""}
+        ${tx.edited?`<span class="badge">DIEDIT</span>`:""}
         <span class="spacer"></span>
         <b>${rp(tx.total)}</b>
-        ${tx.voided?"":`<button class="btn sm red" data-void="${tx.id}">Void</button>`}
+        ${tx.voided?`<button class="btn sm" data-resume-tx="${tx.id}">✏️ Lanjutkan</button>`:`<button class="btn sm red" data-void="${tx.id}">Void</button>`}
       </div>
       <div class="small muted" style="margin-top:6px">${tx.items.map(it=>`${esc(it.name)} ×${it.qty}`).join(" • ")}</div>
     </div>`).join("") : `<div class="empty card">Belum ada transaksi.</div>`;
 }
+async function resumeVoidTx(tx){
+  if(cart.length && !await dlgConfirm("Keranjang sekarang akan diganti dengan isi transaksi yang dibatalkan. Lanjutkan?", "Ganti")) return;
+  const items = [];
+  let skipped = 0;
+  tx.items.forEach(it=>{ if(prodById(it.productId)) items.push({productId:it.productId, qty:it.qty}); else skipped++; });
+  if(!items.length){ dlgAlert("Semua produk pada transaksi ini sudah tidak ada."); return; }
+  cart = items;
+  cartFromVoid = tx.id;
+  document.getElementById("discountInput").value = tx.discount > 0 ? tx.discount : "";
+  document.getElementById("discountType").value = "rp";
+  cartCust = tx.custId ? {id:tx.custId, name:tx.custName||"Pelanggan"} : null; syncCustBtn();
+  gotoPage("kasir");
+  if(skipped) dlgAlert(skipped + " produk sudah dihapus dan tidak ikut dimasukkan.");
+}
 document.getElementById("txList").addEventListener("click", async e=>{
+  const r = e.target.closest("[data-resume-tx]");
+  if(r){ const tx = DB.transactions.find(t=>t.id===r.dataset.resumeTx); if(tx) resumeVoidTx(tx); return; }
   const v = e.target.closest("[data-void]"); if(!v) return;
   const tx = DB.transactions.find(t=>t.id===v.dataset.void); if(!tx) return;
   if(!await dlgConfirm("Batalkan transaksi ini?", "Ya")) return;
