@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-52";
+var APP_BUILD = "20261130-53";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -3349,7 +3349,7 @@ document.getElementById("importFile").addEventListener("change", async e=>{
   if(cols.name < 0 || cols.price < 0){ dlgAlert("Kolom nama / harga tidak ditemukan."); return; }
   const seenName = new Set(DB.products.map(p=>p.name.toLowerCase()));
   const seenCode = new Set(DB.products.map(p=>p.barcode).filter(Boolean));
-  const cand = []; let skipped = 0;
+  const cand = []; const dups = []; let skipped = 0;
   for(let i=1;i<rows.length;i++){
     const r = rows[i];
     const name = String(r[cols.name] == null ? "" : r[cols.name]).trim();
@@ -3360,7 +3360,8 @@ document.getElementById("importFile").addEventListener("change", async e=>{
     const nameLow = name.toLowerCase();
     if(nameLow.includes("tidak boleh kosong") || nameLow.includes("jangan ubah") || nameLow.includes("data kolom ini")) continue;
     const code = cols.code >= 0 ? String(r[cols.code] == null ? "" : r[cols.code]).trim() : "";
-    if(seenName.has(name.toLowerCase()) || (code && seenCode.has(code))){ skipped++; continue; }
+    const catName = cols.cat >= 0 ? String(r[cols.cat] == null ? "" : r[cols.cat]).trim() : "";
+    if(seenName.has(name.toLowerCase()) || (code && seenCode.has(code))){ skipped++; dups.push({name, code, catName}); continue; }
     seenName.add(name.toLowerCase()); if(code) seenCode.add(code);
     const jasa = cols.jasa >= 0 && String(r[cols.jasa]).trim() === "1";
     let stock = cols.stock >= 0 ? parseNum(r[cols.stock]) : 0;
@@ -3369,20 +3370,23 @@ document.getElementById("importFile").addEventListener("change", async e=>{
       name, code, price: Math.round(price),
       cost: cols.cost >= 0 ? (Math.round(parseNum(r[cols.cost])) || 0) : 0,
       stock: Math.floor(stock), noStock: jasa,
-      catName: cols.cat >= 0 ? String(r[cols.cat] == null ? "" : r[cols.cat]).trim() : "",
+      catName,
       unit: cols.unit >= 0 ? (String(r[cols.unit] == null ? "" : r[cols.unit]).trim() || "pcs") : "pcs",
     });
   }
-  if(!cand.length){ dlgAlert(skipped ? "Semua produk di file sudah ada." : "Tidak ada produk terbaca dari file."); return; }
-  importData = {cand, skipped};
-  document.getElementById("importInfo").innerHTML = `<b>${cand.length} produk</b> siap diimpor.` + (skipped ? ` ${skipped} sudah ada, dilewati.` : "");
-  document.getElementById("importList").innerHTML = cand.slice(0,5).map(c=>esc(c.name)).join("<br>") + (cand.length > 5 ? `<br>…dan ${cand.length - 5} lainnya` : "");
+  if(!cand.length && !dups.some(d=>d.catName)){ dlgAlert(skipped ? "Semua produk di file sudah ada." : "Tidak ada produk terbaca dari file."); return; }
+  importData = {cand, skipped, dups};
+  document.getElementById("importInfo").innerHTML = cand.length
+    ? `<b>${cand.length} produk</b> siap diimpor.` + (skipped ? ` ${skipped} sudah ada, dilewati.` : "")
+    : `<b>${skipped} produk sudah ada</b> — kategorinya akan dipulihkan dari file ini.`;
+  const prevList = cand.length ? cand : dups;
+  document.getElementById("importList").innerHTML = prevList.slice(0,5).map(c=>esc(c.name)).join("<br>") + (prevList.length > 5 ? `<br>…dan ${prevList.length - 5} lainnya` : "");
   document.getElementById("importModal").style.display = "flex";
 });
 document.getElementById("importCancel").onclick = ()=>{ document.getElementById("importModal").style.display = "none"; importData = null; };
 document.getElementById("importGo").onclick = ()=>{
   if(!importData) return;
-  const {cand, skipped} = importData;
+  const {cand, skipped, dups} = importData;
   const catCache = {};
   const catIdFor = nm => {
     nm = (nm || "").trim() || "Lainnya";
@@ -3403,12 +3407,29 @@ document.getElementById("importGo").onclick = ()=>{
     DB.products.push(p);
     if(p.stock > 0 && !p.noStock) DB.stockMoves.push({id:uid(), ts:Date.now(), productId:p.id, type:"in", qty:p.stock, note:"Saldo awal (impor)"});
   }
+  /* Produk lama yang dilewati sebagai duplikat: pulihkan kategorinya dari
+     file (kategori bisa hilang dari basis data sementara produknya tetap
+     ada — tanpa ini chip kategori di Kasir kosong). */
+  let fixedCats = 0;
+  for(const d of (dups || [])){
+    if(!d.catName) continue;
+    const nameLow = d.name.toLowerCase();
+    const ex = DB.products.find(p=> p.name.toLowerCase() === nameLow && (!d.code || p.barcode === d.code))
+      || DB.products.find(p=> p.name.toLowerCase() === nameLow)
+      || (d.code ? DB.products.find(p=> p.barcode === d.code) : null);
+    if(!ex) continue;
+    if(DB.categories.some(c=>c.id === ex.catId)) continue; /* kategori produk masih ada — jangan timpa penataan manual */
+    const cid = catIdFor(d.catName);
+    if(ex.catId !== cid){ ex.catId = cid; fixedCats++; }
+  }
   importData = null;
   document.getElementById("importModal").style.display = "none";
   save(); renderAll();
-  const impDone = dlgAlert(`Impor selesai: ${cand.length} produk masuk.` + (skipped ? ` ${skipped} dilewati.` : ""));
-  const offerAi = ()=>{ setTimeout(async ()=>{ if(await dlgConfirm(cand.length + " produk baru belum punya foto. Cari foto otomatis dari internet sekarang?", "Cari Foto")){ openAutoImg(); aiRun(); } }, 120); };
-  if(impDone && typeof impDone.then === "function") impDone.then(offerAi); else offerAi();
+  const impDone = dlgAlert(`Impor selesai: ${cand.length} produk masuk.` + (skipped ? ` ${skipped} dilewati.` : "") + (fixedCats ? ` ${fixedCats} kategori produk lama dipulihkan.` : ""));
+  if(cand.length){
+    const offerAi = ()=>{ setTimeout(async ()=>{ if(await dlgConfirm(cand.length + " produk baru belum punya foto. Cari foto otomatis dari internet sekarang?", "Cari Foto")){ openAutoImg(); aiRun(); } }, 120); };
+    if(impDone && typeof impDone.then === "function") impDone.then(offerAi); else offerAi();
+  }
 };
 
 /* ---------- Foto otomatis dari internet (Open Food Facts / Wikimedia) ---------- */
