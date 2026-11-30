@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-39";
+var APP_BUILD = "20261130-41";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1176,13 +1176,11 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <div id="admVList" style="margin-top:6px"></div>
     </div>
     <div class="card" style="margin-top:14px">
-      <h3 style="margin-top:0">Pencarian Foto Google (Tokopedia/Shopee)</h3>
-      <label>API Key Google</label>
-      <input id="admGKey" type="text" placeholder="AIza…" autocomplete="off">
-      <label style="margin-top:8px; display:block">ID Mesin Pencari (cx)</label>
-      <input id="admGCx" type="text" placeholder="ID dari programmablesearchengine.google.com" autocomplete="off">
-      <button class="btn primary block" id="admGSave" style="margin-top:10px">Simpan Pencarian Foto</button>
-      <p class="small muted" id="admGState" style="margin:8px 0 0"></p>
+      <h3 style="margin-top:0">Pencarian Foto (Serper — Gambar Google)</h3>
+      <label>API Key Serper</label>
+      <input id="admSKey" type="text" placeholder="Kunci dari serper.dev" autocomplete="off">
+      <button class="btn primary block" id="admSSave" style="margin-top:10px">Simpan Pencarian Foto</button>
+      <p class="small muted" id="admSState" style="margin:8px 0 0"></p>
     </div>
     <h3 style="margin:18px 0 8px">Semua Toko</h3>
     <input id="admSearch" type="search" placeholder="🔍 Cari toko atau email…" style="margin-bottom:10px; max-width:560px">
@@ -3002,11 +3000,32 @@ async function aiOffBarcode(code){
   return [];
 }
 async function aiGoogle(q){
-  if(!IMGSEARCH.key || !IMGSEARCH.cx) return [];
+  for(let i = 0; i < IMG_PAIRS.length; i++){
+    if(aiDeadPairs.has(i)) continue;
+    const pr = IMG_PAIRS[i];
+    try{
+      const d = await aiFetchJson("https://www.googleapis.com/customsearch/v1?key=" + encodeURIComponent(pr.key) + "&cx=" + encodeURIComponent(pr.cx) + "&searchType=image&num=6&imgType=photo&q=" + encodeURIComponent(q));
+      return (d.items || []).filter(x=>x.link).map(x=>({product_name: x.title || "", image_front_small_url: x.link}));
+    }catch(e){
+      if(/http (400|403|429)/.test(String(e && e.message))) aiDeadPairs.add(i);
+    }
+  }
+  return [];
+}
+let aiSerperDead = false;
+async function aiSerper(q){
+  if(!SERPER_KEY || aiSerperDead) return [];
   try{
-    const d = await aiFetchJson("https://www.googleapis.com/customsearch/v1?key=" + encodeURIComponent(IMGSEARCH.key) + "&cx=" + encodeURIComponent(IMGSEARCH.cx) + "&searchType=image&num=6&imgType=photo&q=" + encodeURIComponent(q));
-    return (d.items || []).filter(x=>x.link).map(x=>({product_name: x.title || "", image_front_small_url: x.link}));
-  }catch(e){ return []; }
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 10000);
+    const r = await fetch("https://google.serper.dev/images", {method: "POST", signal: ctl.signal, headers: {"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"}, body: JSON.stringify({q: q, gl: "id", hl: "id", num: 8})});
+    clearTimeout(to);
+    if(!r.ok) throw new Error("http " + r.status);
+    const d = await r.json();
+    return (d.images || []).filter(x=>x.imageUrl).map(x=>({product_name: x.title || "", image_front_small_url: x.imageUrl}));
+  }catch(e){
+    if(/http (400|401|403|429)/.test(String(e && e.message))) aiSerperDead = true;
+    return [];
+  }
 }
 /* Saringan kecocokan nama: minimal 1 kata sama; bila kata pertama (merek) panjang,
    kandidat harus memuat merek itu atau minimal 2 kata sama. */
@@ -3084,7 +3103,7 @@ function openAutoImg(){
   document.getElementById("aiGrid").innerHTML = "";
   document.getElementById("aiProgWrap").style.display = "none";
   const n = DB.products.filter(p=>!p.img).length;
-  document.getElementById("aiInfo").textContent = n ? (n + " produk belum punya foto. Pencarian berdasarkan nama/barcode" + ((IMGSEARCH.key && IMGSEARCH.cx) ? " lewat Google (Tokopedia/Shopee) lebih dulu, lalu" : " di") + " basis data terbuka: makanan & minuman, produk kemasan umum, kosmetik, pakan hewan, buku, dan Wikimedia. Kecocokan nama disaring ketat — lebih baik tidak ketemu daripada salah foto. Yang tidak ketemu tetap bisa diisi manual lewat edit produk.") : "Semua produk sudah punya foto.";
+  document.getElementById("aiInfo").textContent = n ? (n + " produk belum punya foto. Pencarian berdasarkan nama/barcode" + (imgConfigured() ? " lewat Serper (gambar Google) lebih dulu, lalu" : " di") + " basis data terbuka: makanan & minuman, produk kemasan umum, kosmetik, pakan hewan, buku, dan Wikimedia. Kecocokan nama disaring ketat — lebih baik tidak ketemu daripada salah foto. Yang tidak ketemu tetap bisa diisi manual lewat edit produk.") : "Semua produk sudah punya foto.";
   document.getElementById("aiStart").style.display = n ? "" : "none";
   document.getElementById("autoImgModal").style.display = "flex";
 }
@@ -3103,7 +3122,7 @@ document.getElementById("aiClear").onclick = async ()=>{
 };
 async function aiRun(){
   if(aiRunning) return;
-  if(!IMGSEARCH.key && window.firebase && fbDb){ try{ await loadImgSearch(); }catch(e){} }
+  if(!SERPER_KEY && window.firebase && fbDb){ try{ await loadImgSearch(); }catch(e){} }
   const queue = DB.products.filter(p=>!p.img);
   if(!queue.length) return;
   aiRunning = true; aiStop = false;
@@ -3122,7 +3141,7 @@ async function aiRun(){
     try{
       const pools = [];
       if(p.barcode && String(p.barcode).length >= 8 && !String(p.barcode).startsWith("200")) pools.push({l: await aiOffBarcode(String(p.barcode)), x: true});
-      pools.push({l: await aiGoogle(aiCleanName(p.name)), x: false});
+      pools.push({l: await aiSerper(aiCleanName(p.name)), x: false});
       pools.push({l: await aiOffSearch(aiCleanName(p.name)), x: false});
       pools.push({l: await aiOpenLibrary(aiCleanName(p.name)), x: false});
       pools.push({l: await aiWikimedia(aiCleanName(p.name)), x: false});
@@ -4480,25 +4499,32 @@ async function savePricing(){
   try{ await fbDb.collection("config").doc("pricing").set({plans: PRICING.plans, vouchers: PRICING.vouchers, _updatedAt: Date.now()}); return true; }
   catch(e){ dlgAlert("Gagal menyimpan ke server. Pastikan Rules Firebase sudah ditambah aturan config."); return false; }
 }
-let IMGSEARCH = {key: "", cx: ""};
+let IMG_PAIRS = [];
+let aiDeadPairs = new Set();
+let SERPER_KEY = "";
+function imgConfigured(){ return !!SERPER_KEY; }
 async function loadImgSearch(){
   if(!window.firebase || !fbDb) return;
   try{
     const doc = await fbDb.collection("config").doc("imgsearch").get();
-    if(doc.exists){ const d = doc.data() || {}; IMGSEARCH = {key: d.key || "", cx: d.cx || ""}; }
+    if(doc.exists){ const d = doc.data() || {};
+      const ps = Array.isArray(d.pairs) ? d.pairs : (d.key ? [{key: d.key, cx: d.cx}] : []);
+      IMG_PAIRS = ps.filter(p=>p && p.key && p.cx).map(p=>({key: String(p.key), cx: String(p.cx)}));
+      SERPER_KEY = String(d.serperKey || "");
+    }
   }catch(e){}
   if(isAdmin()) renderAdminImgSearch();
 }
 async function saveImgSearch(){
   if(!window.firebase || !fbDb){ dlgAlert("Tidak terhubung ke server."); return false; }
-  try{ await fbDb.collection("config").doc("imgsearch").set({key: IMGSEARCH.key, cx: IMGSEARCH.cx, _updatedAt: Date.now()}); return true; }
+  try{ await fbDb.collection("config").doc("imgsearch").set({pairs: IMG_PAIRS, serperKey: SERPER_KEY, _updatedAt: Date.now()}); return true; }
   catch(e){ dlgAlert("Gagal menyimpan ke server."); return false; }
 }
 function renderAdminImgSearch(){
-  const k = document.getElementById("admGKey"), c = document.getElementById("admGCx"), s = document.getElementById("admGState");
-  if(!k || !c) return;
-  k.value = IMGSEARCH.key; c.value = IMGSEARCH.cx;
-  if(s) s.textContent = (IMGSEARCH.key && IMGSEARCH.cx) ? "Aktif — Foto Otomatis mencari lewat Google (Tokopedia/Shopee) lebih dulu." : "Belum diisi — Foto Otomatis memakai basis data terbuka saja.";
+  const k = document.getElementById("admSKey");
+  if(k) k.value = SERPER_KEY || "";
+  const s = document.getElementById("admSState");
+  if(s) s.textContent = SERPER_KEY ? "Aktif — Foto Otomatis mencari lewat Serper (gambar Google) lebih dulu." : "Belum diisi — Foto Otomatis memakai basis data terbuka saja.";
 }
 function admFinalPreview(d){
   const pi = document.getElementById("admP" + d), di = document.getElementById("admD" + d), f = document.getElementById("admF" + d);
@@ -4529,8 +4555,9 @@ function renderAdminPricing(){
 document.getElementById("vApply").addEventListener("click", ()=> applyVoucher(document.getElementById("vCode").value, document.getElementById("vMsg")));
 document.getElementById("pwVApply").addEventListener("click", ()=> applyVoucher(document.getElementById("pwVCode").value, document.getElementById("pwVMsg")));
 ["30", "180", "365"].forEach(d=>{ ["admP", "admD"].forEach(p=>{ const el = document.getElementById(p + d); if(el) el.addEventListener("input", ()=> admFinalPreview(d)); }); });
-document.getElementById("admGSave").addEventListener("click", async ()=>{
-  IMGSEARCH = {key: document.getElementById("admGKey").value.trim(), cx: document.getElementById("admGCx").value.trim()};
+document.getElementById("admSSave").addEventListener("click", async ()=>{
+  SERPER_KEY = document.getElementById("admSKey").value.trim();
+  aiSerperDead = false;
   if(await saveImgSearch()){ renderAdminImgSearch(); dlgAlert("Tersimpan."); }
 });
 document.getElementById("admPriceSave").addEventListener("click", async ()=>{
