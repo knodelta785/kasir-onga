@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-53";
+var APP_BUILD = "20261130-54";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -2762,7 +2762,7 @@ function renderKasir(){
       <div class="gpr">${rp(p.price)}</div>
     </button>`;
   };
-  const useGrid = !q && activeCat === "terlaris";
+  const useGrid = !q; /* semua tampilan tanpa pencarian memakai grid foto seperti Terlaris */
   grid.classList.toggle("asgrid", useGrid);
   grid.innerHTML = list.length ? (useGrid ? list.map(tile).join("") : list.map(row).join("")) : `<div class="empty">Produk tidak ditemukan.</div>`;
   // keranjang
