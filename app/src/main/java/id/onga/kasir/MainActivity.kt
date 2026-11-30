@@ -20,6 +20,10 @@ import android.webkit.WebViewClient
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.Toast
+import android.util.Base64
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileOutputStream
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONObject
@@ -65,6 +69,27 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun print() {
             (context as? Activity)?.runOnUiThread { printCurrentPage() }
+        }
+
+        /** Dipanggil dari JavaScript: window.OngaAndroid.shareImage(dataUrlJpeg, namaFile) */
+        @JavascriptInterface
+        fun shareImage(base64: String, fileName: String) {
+            val activity = context as? Activity ?: return
+            activity.runOnUiThread {
+                try {
+                    val bytes = Base64.decode(base64.substringAfter(","), Base64.DEFAULT)
+                    val dir = File(activity.cacheDir, "shared").apply { mkdirs() }
+                    val file = File(dir, fileName)
+                    FileOutputStream(file).use { it.write(bytes) }
+                    val uri = FileProvider.getUriForFile(activity, "id.onga.kasir.fileprovider", file)
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/jpeg"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    activity.startActivity(Intent.createChooser(intent, "Bagikan struk"))
+                } catch (e: Exception) { }
+            }
         }
     }
 
