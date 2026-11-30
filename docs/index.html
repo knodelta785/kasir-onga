@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-54";
+var APP_BUILD = "20261130-56";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -132,6 +132,8 @@ td.num,th.num{text-align:right; white-space:nowrap}
 .modal.open{display:flex}
 .modal .sheet{background:var(--surface); width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:18px 18px 0 0; padding:18px}
 @media(min-width:640px){ .modal{align-items:center} .modal .sheet{border-radius:18px} }
+#backToast{position:fixed; left:50%; bottom:100px; transform:translate(-50%,16px); background:rgba(15,23,42,.92); color:#fff; font-size:13.5px; font-weight:600; padding:10px 18px; border-radius:999px; z-index:250; opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; white-space:nowrap; box-shadow:0 8px 24px rgba(2,6,23,.35)}
+#backToast.show{opacity:1; transform:translate(-50%,0)}
 
 /* ===== Struk ===== */
 .receipt{font-family:"Courier New",monospace; font-size:13px; color:#000; background:#fff; padding:14px; width:300px; margin:0 auto; border:1px dashed #cbd5e1}
@@ -928,6 +930,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
   <div id="cartBackdrop"></div>
   <button id="cartBar"><span id="cartBarInfo">0 Item</span><span>LANJUT ›</span></button>
   <button id="homeStart">+ Transaksi</button>
+  <div id="backToast">Tekan sekali lagi untuk keluar dari aplikasi</div>
 
   <nav id="bottomNav">
     <button data-bnav="beranda" class="active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Beranda</button>
@@ -1483,8 +1486,8 @@ body[data-role="kasir"] #homeStart{display:none!important}
     <div class="catchips" id="pmCatChips"></div>
     <label>Ikon (emoji)</label><input id="pmEmoji" maxlength="4" placeholder="📦">
     <div class="row">
-      <div style="flex:1"><label>Harga jual (Rp)</label><input id="pmPrice" type="number" min="0"></div>
-      <div style="flex:1"><label>HPP (Rp)</label><input id="pmCost" type="number" min="0"></div>
+      <div style="flex:1"><label>Harga jual (Rp)</label><input id="pmPrice" type="text" inputmode="numeric"></div>
+      <div style="flex:1"><label>HPP (Rp)</label><input id="pmCost" type="text" inputmode="numeric"></div>
     </div>
     <div class="row">
       <div style="flex:1"><label>Stok</label><input id="pmStock" type="number" min="0"></div>
@@ -2571,8 +2574,10 @@ function gotoPage(page){
   if(page === "admin") loadAdmin();
   closeDrawer();
   renderAll();
+  backRearmNow();
+  syncWakeLock();
 }
-function openDrawer(){ document.getElementById("tabs").classList.add("open"); document.getElementById("drawerOverlay").classList.add("open"); }
+function openDrawer(){ document.getElementById("tabs").classList.add("open"); document.getElementById("drawerOverlay").classList.add("open"); backRearmNow(); }
 function closeDrawer(){ const t = document.getElementById("tabs"); if(t) t.classList.remove("open"); const o = document.getElementById("drawerOverlay"); if(o) o.classList.remove("open"); }
 document.getElementById("menuBtn").addEventListener("click", openDrawer);
 document.getElementById("drawerOverlay").addEventListener("click", closeDrawer);
@@ -2604,10 +2609,118 @@ document.querySelectorAll(".home-tile").forEach(t=>t.addEventListener("click", (
   gotoPage(t.dataset.goto);
   if(t.dataset.hold) document.getElementById("holdListBtn").click();
 }));
-function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); }
+function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); if(open) backRearmNow(); }
 document.getElementById("cartBar").addEventListener("click", ()=>cartSheet(true));
 document.getElementById("cartClose").addEventListener("click", ()=>cartSheet(false));
 document.getElementById("cartBackdrop").addEventListener("click", ()=>cartSheet(false));
+
+/* ---------- tombol Kembali Android: jangan langsung keluar ----------
+   Satu entri riwayat penjaga dipasang. Kembali pertama: tutup lapisan
+   terbuka / pulang ke Beranda. Di Beranda: penjaga terpakai + teks
+   "tekan sekali lagi" — Kembali kedua dalam 2 detik benar-benar keluar
+   (penjaga habis, WebView menyerahkan ke sistem); lewat 2 detik penjaga
+   dipasang lagi diam-diam. */
+let backGuardOff = false, backRearmT = null;
+function backRearmNow(){
+  if(backGuardOff){ backGuardOff = false; clearTimeout(backRearmT); history.pushState({koBack:1}, ""); }
+}
+function backToastShow(){
+  const t = document.getElementById("backToast");
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2000);
+}
+function backCloseOverlay(){
+  if(document.getElementById("dlgModal").classList.contains("open")){ dlgDone(false); return true; }
+  if(document.getElementById("tabs").classList.contains("open")){ closeDrawer(); return true; }
+  if(document.getElementById("cartCard").classList.contains("open")){ cartSheet(false); return true; }
+  const m = document.querySelector(".modal.open") || [...document.querySelectorAll(".modal")].find(x=>x.style.display === "flex");
+  if(m){ m.classList.remove("open"); if(m.style.display === "flex") m.style.display = "none"; return true; }
+  return false;
+}
+history.pushState({koBack:1}, "");
+window.addEventListener("popstate", ()=>{
+  if(document.getElementById("dlgModal").classList.contains("open")){ backCloseOverlay(); history.pushState({koBack:1}, ""); return; }
+  if(document.getElementById("productModal").classList.contains("open") && typeof pmDirty === "function" && pmDirty()){
+    history.pushState({koBack:1}, "");
+    dlgConfirm("Perubahan belum disimpan. Buang perubahan?", "Buang").then(ok=>{
+      if(ok){ pmSnapshot = ""; closeModals(); }
+      else openModal("productModal");
+    });
+    return;
+  }
+  if(backCloseOverlay()){ history.pushState({koBack:1}, ""); return; }
+  if(document.body.dataset.page !== "beranda"){ gotoPage("beranda"); history.pushState({koBack:1}, ""); return; }
+  backGuardOff = true;
+  backToastShow();
+  clearTimeout(backRearmT);
+  backRearmT = setTimeout(()=>{ if(backGuardOff){ backGuardOff = false; history.pushState({koBack:1}, ""); } }, 2000);
+});
+
+/* ---------- kenyamanan: bunyi kaching, getar, layar terjaga ---------- */
+const KACHING_MP3 = "data:audio/mpeg;base64,SUQzBAAAAAAHB1RYWFgAAAASAAADbWFqb3JfYnJhbmQAaXNvbQBUWFhYAAAAEwAAA21pbm9yX3ZlcnNpb24ANTEyAFRYWFgAAAAkAAADY29tcGF0aWJsZV9icmFuZHMAaXNvbWlzbzJhdmMxbXA0MQBUWFhYAAAAEgAAA3RlX2lzX3JlZW5jb2RlADEAVFhYWAAAAAYAAANIdwAxAFRYWFgAAAASAAADYml0cmF0ZQA1MDAwMDAwMABUWFhYAAAFFgAAA2NvbS5hcHBsZS5xdWlja3RpbWUuYXJ0d29yawB7ImRhdGEiOnsiZWRpdFR5cGUiOiJkZWZhdWx0IiwiaW5mb1N0aWNrZXJJZCI6IiIsImlzX2FpX2x5cmljIjowLCJpc19haW11c2ljX212IjowLCJpc191c2VfYWlfaW1hZ2VfZ2VuZXJhdGlvbiI6MCwiaXNfdXNlX2FpX3NvdW5kIjowLCJpc191c2VfYWlfdmlkZW9fZ2VuZXJhdGlvbiI6MCwiaXNfdXNlX2FpbXVzaWNfYmdtIjowLCJpc191c2VfYWltdXNpY192b2NhbCI6MCwiaXNfdXNlX2dyYXBoX2NoYXJ0IjowLCJpc191c2VfamljaHVhbmdfbW9kZV9pbl9haV93cml0ZXIiOjAsImlzX3VzZV9yZWxpZ2h0IjowLCJpc191c2Vfdm9pY2VfY2xvbmUiOiIwIiwibW90aW9uX2JsdXJfY250IjowLCJtdXNpY0lkIjoiMTBhZDQ4ODUtMDY3My00MzNkLWI0MWYtZjE3Nzc2MzAwNzI1Iiwib3MiOiJ3aW5kb3dzIiwicHJvZHVjdCI6InZpY3V0Iiwic3RpY2tlcklkIjoiIiwidmlkZW9FZmZlY3RJZCI6IiIsInZpZGVvSWQiOiJiYjQ5NzIyOC1jM2JmLTQ5ZTItODJkOS0xMjhjNWVkZWEwMWYiLCJ2aWRlb1BhcmFtcyI6eyJiZSI6MCwiZWYiOjAsImZ0IjowLCJtYSI6MCwibWUiOjAsIm11IjowLCJyZSI6MCwic3AiOjAsInN0IjowLCJ0ZSI6MCwidHgiOjQsInYiOjAsInZzIjowfX0sInNvdXJjZV90eXBlIjoidmljdXQifQBUWFhYAAAACwAAA21heHJhdGUAMABUU1NFAAAADwAAA0xhdmY2Mi4xMi4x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";
+let kachingAudio = null;
+function playKaching(){
+  try{
+    if(!kachingAudio) kachingAudio = new Audio(KACHING_MP3);
+    kachingAudio.currentTime = 0;
+    const pr = kachingAudio.play();
+    if(pr && pr.catch) pr.catch(()=>playChime());
+  }catch(e){ playChime(); }
+}
+let actx = null;
+function playChime(){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+    const t0 = actx.currentTime;
+    [[2093, 0], [2637, 0.07], [3520, 0.15]].forEach(([f, dt])=>{
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + dt + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.3);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t0 + dt); o.stop(t0 + dt + 0.32);
+    });
+  }catch(e){}
+}
+function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+let wakeLock = null;
+async function syncWakeLock(){
+  try{
+    if(document.body.dataset.page === "kasir" && navigator.wakeLock){
+      if(!wakeLock){
+        const w = await navigator.wakeLock.request("screen");
+        if(document.body.dataset.page !== "kasir"){ try{ await w.release(); }catch(e){} return; }
+        wakeLock = w;
+        wakeLock.addEventListener("release", ()=>{ wakeLock = null; });
+      }
+    } else if(wakeLock){ const w = wakeLock; wakeLock = null; await w.release(); }
+  }catch(e){ wakeLock = null; }
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") syncWakeLock(); });
+
+/* ---------- tekan-tahan produk di Kasir = edit cepat (khusus pemilik) ---------- */
+let lpTimer = null, lpSuppressUntil = 0, lpX = 0, lpY = 0;
+document.getElementById("prodGrid").addEventListener("pointerdown", e=>{
+  lpSuppressUntil = 0; /* gestur baru: penelan klik hanya untuk klik susulan tekan-tahan yang sama */
+  if(e.target.closest("[data-inc], [data-dec], [data-del]")) return;
+  const b = e.target.closest("[data-add]"); if(!b) return;
+  if(document.body.dataset.role === "kasir") return;
+  lpX = e.clientX; lpY = e.clientY;
+  clearTimeout(lpTimer);
+  lpTimer = setTimeout(()=>{
+    const p = prodById(b.dataset.add); if(!p) return;
+    lpSuppressUntil = Date.now() + 700;
+    buzz(40);
+    pmEditOpen(p);
+  }, 550);
+});
+document.getElementById("prodGrid").addEventListener("pointermove", e=>{
+  if(lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10){ clearTimeout(lpTimer); lpTimer = null; }
+});
+["pointerup", "pointercancel"].forEach(ev=>document.getElementById("prodGrid").addEventListener(ev, ()=>{ clearTimeout(lpTimer); lpTimer = null; }));
+document.getElementById("prodGrid").addEventListener("contextmenu", e=>{ if(e.target.closest("[data-add]")) e.preventDefault(); });
 /* seret kepala lembar keranjang ke bawah untuk menutup (khusus tampilan HP) */
 (function(){
   const card = document.getElementById("cartCard"), head = document.getElementById("cartHead");
@@ -2643,7 +2756,7 @@ document.getElementById("tabs").addEventListener("click", e=>{
 });
 
 /* ---------- modal ---------- */
-function openModal(id){ document.getElementById(id).classList.add("open"); }
+function openModal(id){ document.getElementById(id).classList.add("open"); backRearmNow(); }
 function closeModals(){ document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open")); }
 
 /* ---------- dialog dalam aplikasi (pengganti alert/confirm bawaan browser) ---------- */
@@ -2811,6 +2924,7 @@ function calcCart(){
   return {subtotal, disc, total};
 }
 document.getElementById("prodGrid").addEventListener("click", e=>{
+  if(Date.now() < lpSuppressUntil) return;
   const sinc = e.target.closest("[data-inc]"), sdec = e.target.closest("[data-dec]");
   if(sinc || sdec){
     const id = (sinc || sdec).dataset.inc || (sinc || sdec).dataset.dec;
@@ -2977,6 +3091,7 @@ document.getElementById("payBtn").onclick = ()=>{
   cart=[]; cartCust=null; syncCustBtn();
   document.getElementById("discountInput").value=""; document.getElementById("cashInput").value=""; document.getElementById("debtPaid").value=""; cashResetCounts();
   renderKasir(); showReceipt(tx);
+  playKaching(); buzz(80);
 };
 function receiptText(tx){
   const s = DB.settings;
@@ -3156,14 +3271,18 @@ document.getElementById("pmCatChips").addEventListener("click", e=>{
 document.getElementById("pmCat").addEventListener("input", renderCatChips);
 document.getElementById("pmNoStock").addEventListener("change", e=>{ document.getElementById("pmStock").disabled = e.target.checked; });
 let pmTiers = [];
+/* Harga di form produk: tampil berformat ribuan, nilai dibaca dari digitnya saja */
+function fmtMoneyEl(el){ const raw = el.value.replace(/[^\d]/g, ""); el.value = raw ? Number(raw).toLocaleString("id-ID") : ""; }
+function moneyParse(v){ return parseInt(String(v == null ? "" : v).replace(/[^\d]/g, ""), 10) || 0; }
+["pmPrice", "pmCost"].forEach(id=>document.getElementById(id).addEventListener("input", e=>fmtMoneyEl(e.target)));
 function pmTiersClean(){
   return pmTiers.map(t=>({min:parseInt(t.min)||0, price:parseInt(t.price)||0})).filter(t=>t.min>=2 && t.price>0).sort((a,b)=>a.min-b.min);
 }
 function renderPmTiers(){
-  document.getElementById("pmTiers").innerHTML = pmTiers.map((t,i)=>`<div class="trow"><input type="number" min="2" placeholder="Min qty" value="${t.min}"><input type="number" min="0" placeholder="Harga per item (Rp)" value="${t.price}"><button type="button" class="btn sm red" data-tdel="${i}">✕</button></div>`).join("");
+  document.getElementById("pmTiers").innerHTML = pmTiers.map((t,i)=>`<div class="trow"><input type="number" min="2" placeholder="Min qty" value="${t.min}"><input type="text" inputmode="numeric" placeholder="Harga per item (Rp)" value="${t.price === "" || t.price == null ? "" : Number(String(t.price).replace(/[^\d]/g, "") || 0).toLocaleString("id-ID")}"><button type="button" class="btn sm red" data-tdel="${i}">✕</button></div>`).join("");
   document.querySelectorAll("#pmTiers .trow").forEach((row, i)=>{
     row.children[0].addEventListener("input", e=>{ pmTiers[i].min = e.target.value; });
-    row.children[1].addEventListener("input", e=>{ pmTiers[i].price = e.target.value; });
+    row.children[1].addEventListener("input", e=>{ fmtMoneyEl(e.target); pmTiers[i].price = e.target.value.replace(/[^\d]/g, ""); });
   });
 }
 document.getElementById("pmTierAdd").onclick = ()=>{ pmTiers.push({min:"", price:""}); renderPmTiers(); };
@@ -3213,12 +3332,13 @@ document.getElementById("addProductBtn").onclick = ()=>{
   fillCatSelect(document.getElementById("pmCat"), DB.categories[0]?.id);
   renderBarcodePreview();
   openModal("productModal");
+  pmSnapshot = pmSnap();
 };
 function pmEditOpen(p){
   document.getElementById("pmTitle").textContent = "Edit Produk";
   document.getElementById("pmId").value = p.id; document.getElementById("pmName").value = p.name;
-  document.getElementById("pmSku").value = p.sku||""; document.getElementById("pmBarcode").value = p.barcode||""; document.getElementById("pmPrice").value = p.price;
-  document.getElementById("pmCost").value = p.cost; document.getElementById("pmStock").value = p.stock;
+  document.getElementById("pmSku").value = p.sku||""; document.getElementById("pmBarcode").value = p.barcode||""; document.getElementById("pmPrice").value = Number(p.price||0).toLocaleString("id-ID");
+  document.getElementById("pmCost").value = Number(p.cost||0).toLocaleString("id-ID"); document.getElementById("pmStock").value = p.stock;
   document.getElementById("pmNoStock").checked = !!p.noStock; document.getElementById("pmStock").disabled = !!p.noStock;
   pmPhotoData = p.img || ""; pmPhotoSync();
   pmTiers = (p.tiers||[]).map(t=>({min:t.min, price:t.price})); renderPmTiers();
@@ -3226,6 +3346,7 @@ function pmEditOpen(p){
   fillCatSelect(document.getElementById("pmCat"), p.catId);
   renderBarcodePreview();
   openModal("productModal");
+  pmSnapshot = pmSnap();
 }
 document.getElementById("productTable").addEventListener("click", e=>{
   const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-delprod]"), st = e.target.closest("[data-stock]");
@@ -3703,7 +3824,7 @@ document.getElementById("pmSave").onclick = ()=>{
   if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
   const data = {name, sku:document.getElementById("pmSku").value.trim(), catId:cat.id,
     emoji:document.getElementById("pmEmoji").value.trim()||"📦",
-    price:Math.max(0, parseFloat(document.getElementById("pmPrice").value)||0), cost:Math.max(0, parseFloat(document.getElementById("pmCost").value)||0),
+    price:Math.max(0, moneyParse(document.getElementById("pmPrice").value)), cost:Math.max(0, moneyParse(document.getElementById("pmCost").value)),
     stock:Math.max(0, parseInt(document.getElementById("pmStock").value)||0), unit:document.getElementById("pmUnit").value.trim()||"pcs",
     noStock:document.getElementById("pmNoStock").checked, tiers:pmTiersClean(), img:pmPhotoData||""};
   let barcode = document.getElementById("pmBarcode").value.trim();
@@ -3721,8 +3842,29 @@ document.getElementById("pmSave").onclick = ()=>{
     if(changed) delete old.aiMiss;
   }
   else DB.products.push({id:uid(), ...data});
+  pmSnapshot = "";
   save(); closeModals(); renderAll();
 };
+/* ---------- peringatan form produk belum disimpan ---------- */
+let pmSnapshot = "";
+function pmSnap(){
+  const g = id=>document.getElementById(id).value;
+  return JSON.stringify([g("pmId"), g("pmName"), g("pmSku"), g("pmBarcode"), g("pmPrice"), g("pmCost"), g("pmStock"), g("pmUnit"), g("pmEmoji"), g("pmCat"), document.getElementById("pmNoStock").checked, pmPhotoData, JSON.stringify(pmTiers.map(t=>[String(t.min), String(t.price).replace(/[^\d]/g, "")]))]);
+}
+function pmDirty(){ return pmSnapshot !== "" && document.getElementById("productModal").classList.contains("open") && pmSnap() !== pmSnapshot; }
+function pmGuardClose(){
+  if(pmDirty()){
+    /* dlgDone menutup SEMUA modal — bila user membatalkan, form dibuka lagi
+       (isi form tidak berubah, hanya kelas tampilnya yang sempat dicabut). */
+    dlgConfirm("Perubahan belum disimpan. Buang perubahan?", "Buang").then(ok=>{
+      if(ok){ pmSnapshot = ""; closeModals(); }
+      else openModal("productModal");
+    });
+  } else closeModals();
+}
+document.getElementById("productModal").addEventListener("click", e=>{
+  if(e.target.closest("[data-close]")){ e.stopPropagation(); e.preventDefault(); pmGuardClose(); }
+}, true);
 document.getElementById("smSave").onclick = ()=>{
   const p = prodById(document.getElementById("smId").value); if(!p) return;
   const qty = Math.max(0, parseInt(document.getElementById("smQty").value)||0);
