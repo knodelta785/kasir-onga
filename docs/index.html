@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-49";
+var APP_BUILD = "20261130-51";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -475,7 +475,7 @@ nav.tabs button .ti svg, .home-tile .ti svg{display:block}
 #bottomNav{position:fixed; left:0; right:0; bottom:0; z-index:56; background:var(--surface); border-top:1px solid var(--border); display:none; box-shadow:0 -4px 18px rgba(15,23,42,.06)}
 #bottomNav button{flex:1; background:none; border:none; padding:7px 0 9px; font-size:11px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; min-height:58px; font-family:inherit}
 #bottomNav button.active{color:var(--accent); font-weight:700}
-@media(max-width:1023px){ #bottomNav{display:flex} main{padding-bottom:74px} #cartBar{bottom:78px} }
+@media(max-width:1023px){ #bottomNav{display:flex} main{padding-bottom:74px} #cartBar{bottom:78px} body[data-page="beranda"] main{padding-bottom:150px} }
 body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"] #bottomNav [data-bnav="riwayat"]{display:none}
 /* Terlaris grid foto */
 .prodlist.asgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
@@ -690,6 +690,13 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 #cartBackdrop{position:fixed; inset:0; background:rgba(10,16,40,.45); z-index:65; display:none}
 #cartBackdrop.show{display:block}
 #cartBar{position:fixed; left:12px; right:12px; bottom:12px; z-index:60; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; border:none; border-radius:999px; padding:14px 20px; font:inherit; font-weight:800; font-size:15.5px; display:none; align-items:center; justify-content:space-between; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer}
+/* CTA Transaksi Beranda: bilah besar di zona jempol (di atas menu bawah di HP,
+   mengambang di tengah bawah di desktop). Hanya tampil di halaman Beranda
+   (body[data-page] diatur gotoPage) dan tidak pernah di Mode Kasir. */
+#homeStart{position:fixed; left:16px; right:16px; bottom:84px; z-index:55; height:54px; border:none; border-radius:16px; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; font:inherit; font-weight:800; font-size:16.5px; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer; display:none}
+body[data-page="beranda"] #homeStart{display:block}
+body[data-role="kasir"] #homeStart{display:none!important}
+@media(min-width:1024px){ #homeStart{left:50%; right:auto; transform:translateX(-50%); width:560px; max-width:92vw; bottom:24px} body[data-page="beranda"] main{padding-bottom:96px} }
 #cartBar.show{display:flex}
 #cartClose{display:none}
 .grabpill{display:none}
@@ -830,7 +837,6 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <button class="hh-cfg" id="homeCfgBtn" type="button">⚙ Atur</button>
       <div class="hh-omzet" id="homeOmzet">Rp0</div>
       <div class="hh-sub" id="homeSub">0 transaksi hari ini</div>
-      <button class="btn" id="homeStart">+ Transaksi</button>
     </div>
     <div class="home-cards" id="homeCards"></div>
     <div class="home-grid">
@@ -921,11 +927,11 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 
   <div id="cartBackdrop"></div>
   <button id="cartBar"><span id="cartBarInfo">0 Item</span><span>LANJUT ›</span></button>
+  <button id="homeStart">+ Transaksi</button>
 
   <nav id="bottomNav">
     <button data-bnav="beranda" class="active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Beranda</button>
     <button data-bnav="kasir"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg>Transaksi</button>
-    <button data-bnav="produk"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Barang & Jasa</button>
     <button data-bnav="riwayat"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Riwayat</button>
     <button data-bnav="menu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>Menu</button>
   </nav>
@@ -1299,7 +1305,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
     <div class="row" id="aiOpts" style="margin-top:12px; align-items:center; gap:8px">
       <span class="small">Maks. produk sesi ini</span>
       <input type="number" id="aiMax" value="50" min="0" style="width:76px">
-      <span class="small muted">0 = semua • maks 10 dtk/produk</span>
+      <span class="small muted">0 = semua • maks 20 dtk/produk</span>
     </div>
     <div id="aiGrid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; max-height:44vh; overflow:auto; margin-top:12px"></div>
     <div class="row" style="margin-top:14px">
@@ -1308,7 +1314,10 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <button class="btn" id="aiSkip" style="flex:1; display:none">Lewati ⏭</button>
       <button class="btn primary" id="aiStart" style="flex:1">Mulai Cari</button>
     </div>
-    <button class="btn ghost block" id="aiRetryMiss" style="margin-top:8px; display:none">↺ Cari Ulang yang Tidak Ketemu</button>
+    <div id="aiMissBox" style="display:none; margin-top:12px">
+      <p class="small" style="margin:0 0 6px">Tidak ditemukan — ubah namanya agar bisa dicari lagi:</p>
+      <div id="aiMissList" style="display:flex; flex-wrap:wrap; gap:6px"></div>
+    </div>
     <button class="btn ghost block" id="aiClear" style="margin-top:8px">🧹 Hapus Semua Foto Produk</button>
   </div>
 </div>
@@ -2580,7 +2589,7 @@ document.getElementById("bottomNav").addEventListener("click", e=>{
 document.getElementById("homeStart").addEventListener("click", ()=>gotoPage("kasir"));
 document.getElementById("homeCfgBtn").addEventListener("click", ()=>{
   const opts = Object.entries(HOME_METRICS).map(([k,m])=>`<option value="${k}">${m.label}</option>`).join("");
-  [["hcHero","homeHero","omzetHari"],["hcCard1","homeCard1","stok"],["hcCard2","homeCard2","piutang"]].forEach(([id, sk, def])=>{
+  [["hcHero","homeHero","omzetHari"],["hcCard1","homeCard1","stok"],["hcCard2","homeCard2","labaHari"]].forEach(([id, sk, def])=>{
     const el = document.getElementById(id); el.innerHTML = opts; el.value = DB.settings[sk] || def; });
   openModal("homeCfgModal");
 });
@@ -3204,21 +3213,24 @@ document.getElementById("addProductBtn").onclick = ()=>{
   renderBarcodePreview();
   openModal("productModal");
 };
+function pmEditOpen(p){
+  document.getElementById("pmTitle").textContent = "Edit Produk";
+  document.getElementById("pmId").value = p.id; document.getElementById("pmName").value = p.name;
+  document.getElementById("pmSku").value = p.sku||""; document.getElementById("pmBarcode").value = p.barcode||""; document.getElementById("pmPrice").value = p.price;
+  document.getElementById("pmCost").value = p.cost; document.getElementById("pmStock").value = p.stock;
+  document.getElementById("pmNoStock").checked = !!p.noStock; document.getElementById("pmStock").disabled = !!p.noStock;
+  pmPhotoData = p.img || ""; pmPhotoSync();
+  pmTiers = (p.tiers||[]).map(t=>({min:t.min, price:t.price})); renderPmTiers();
+  document.getElementById("pmEmoji").value = p.emoji||"📦"; document.getElementById("pmUnit").value = p.unit||"pcs";
+  fillCatSelect(document.getElementById("pmCat"), p.catId);
+  renderBarcodePreview();
+  openModal("productModal");
+}
 document.getElementById("productTable").addEventListener("click", e=>{
   const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-delprod]"), st = e.target.closest("[data-stock]");
   if(ed){
     const p = prodById(ed.dataset.edit); if(!p) return;
-    document.getElementById("pmTitle").textContent = "Edit Produk";
-    document.getElementById("pmId").value = p.id; document.getElementById("pmName").value = p.name;
-    document.getElementById("pmSku").value = p.sku||""; document.getElementById("pmBarcode").value = p.barcode||""; document.getElementById("pmPrice").value = p.price;
-    document.getElementById("pmCost").value = p.cost; document.getElementById("pmStock").value = p.stock;
-    document.getElementById("pmNoStock").checked = !!p.noStock; document.getElementById("pmStock").disabled = !!p.noStock;
-    pmPhotoData = p.img || ""; pmPhotoSync();
-    pmTiers = (p.tiers||[]).map(t=>({min:t.min, price:t.price})); renderPmTiers();
-    document.getElementById("pmEmoji").value = p.emoji||"📦"; document.getElementById("pmUnit").value = p.unit||"pcs";
-    fillCatSelect(document.getElementById("pmCat"), p.catId);
-    renderBarcodePreview();
-    openModal("productModal");
+    pmEditOpen(p);
   }
   if(del){
     const p = prodById(del.dataset.delprod);
@@ -3401,6 +3413,13 @@ document.getElementById("importGo").onclick = ()=>{
 /* ---------- Foto otomatis dari internet (Open Food Facts / Wikimedia) ---------- */
 let aiRunning = false, aiStop = false, aiSkipNow = false, aiDeadline = 0;
 function aiCut(){ return aiSkipNow || aiStop || (aiDeadline && Date.now() >= aiDeadline); }
+/* Produk yang pernah tidak ketemu dikunci dengan NAMA saat gagal:
+   tidak dicari lagi pada jalan berikutnya, kecuali namanya diganti
+   (nama sekarang berbeda dari cap nama di aiMiss). Cap lama berupa
+   angka (build sebelum -50) tidak mengunci — dicari sekali lagi
+   lalu dicap dengan nama. */
+function aiLocked(p){ return !!(p.aiMiss && p.aiMiss === p.name); }
+function aiEligible(p){ return !p.img && !aiLocked(p); }
 /* Keluarga basis data terbuka satu API: makanan, produk umum, kosmetik, pakan hewan */
 const OFF_HOSTS = ["https://world.openfoodfacts.org", "https://world.openfoodfacts.net", "https://world.openproductsfacts.org", "https://world.openproductsfacts.net", "https://world.openbeautyfacts.org", "https://world.openpetfoodfacts.org"];
 function aiCleanName(name){
@@ -3454,7 +3473,7 @@ let aiSerperDead = false;
 async function aiSerper(q){
   if(!SERPER_KEY || aiSerperDead) return [];
   try{
-    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), aiDeadline ? Math.max(400, Math.min(10000, aiDeadline - Date.now())) : 10000);
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), aiDeadline ? Math.max(400, Math.min(20000, aiDeadline - Date.now())) : 20000);
     const r = await fetch("https://google.serper.dev/images", {method: "POST", signal: ctl.signal, headers: {"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"}, body: JSON.stringify({q: q, gl: "id", hl: "id", num: 8})});
     clearTimeout(to);
     if(!r.ok) throw new Error("http " + r.status);
@@ -3541,15 +3560,20 @@ document.getElementById("aiGrid").addEventListener("click", (e)=>{
   b.closest("div").parentElement.style.opacity = ".35";
   b.remove();
 });
+function renderAiMiss(){
+  const box = document.getElementById("aiMissBox"), list = document.getElementById("aiMissList");
+  if(!box || !list) return;
+  const miss = DB.products.filter(p=>!p.img && aiLocked(p));
+  box.style.display = miss.length ? "" : "none";
+  list.innerHTML = miss.map(p=>`<button type="button" data-missedit="${p.id}" style="border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:99px; padding:6px 11px; font-size:12.5px; cursor:pointer">${esc(p.name)} ✎</button>`).join("");
+}
 function openAutoImg(){
   document.getElementById("aiGrid").innerHTML = "";
   document.getElementById("aiProgWrap").style.display = "none";
-  const n = DB.products.filter(p=>!p.img && !p.aiMiss).length;
-  const miss = DB.products.filter(p=>!p.img && p.aiMiss).length;
-  const rb = document.getElementById("aiRetryMiss");
-  rb.style.display = miss ? "" : "none";
-  rb.textContent = "↺ Cari Ulang yang Tidak Ketemu (" + miss + ")";
-  document.getElementById("aiInfo").textContent = n ? (n + " produk belum punya foto. Pencarian berdasarkan nama/barcode" + (imgConfigured() ? " lewat Serper (gambar Google) lebih dulu, lalu" : " di") + " basis data terbuka: makanan & minuman, produk kemasan umum, kosmetik, pakan hewan, buku, dan Wikimedia. Kecocokan nama disaring ketat — lebih baik tidak ketemu daripada salah foto. Yang tidak ketemu tetap bisa diisi manual lewat edit produk." + (miss ? " " + miss + " produk yang pernah tidak ketemu dilewati." : "")) : (miss ? "Tidak ada produk baru untuk dicari. " + miss + " produk pernah tidak ketemu — pakai tombol cari ulang di bawah bila mau mencoba lagi." : "Semua produk sudah punya foto.");
+  const n = DB.products.filter(aiEligible).length;
+  const miss = DB.products.filter(p=>!p.img && aiLocked(p)).length;
+  renderAiMiss();
+  document.getElementById("aiInfo").textContent = n ? (n + " produk belum punya foto.") : (miss ? "Tidak ada produk baru untuk dicari." : "Semua produk sudah punya foto.");
   document.getElementById("aiStart").style.display = n ? "" : "none";
   document.getElementById("aiSkip").style.display = "none";
   document.getElementById("aiOpts").style.display = "";
@@ -3560,19 +3584,19 @@ document.getElementById("aiClose").onclick = ()=>{ if(!aiRunning) document.getEl
 document.getElementById("aiStop").onclick = ()=>{ aiStop = true; };
 document.getElementById("aiSkip").onclick = ()=>{ aiSkipNow = true; };
 document.getElementById("aiStart").onclick = ()=>aiRun();
-document.getElementById("aiRetryMiss").onclick = ()=>{
-  if(aiRunning) return;
-  let n = 0;
-  DB.products.forEach(p=>{ if(p.aiMiss){ delete p.aiMiss; n++; } });
-  if(n){ save(); }
-  openAutoImg();
-};
+document.getElementById("aiMissList").addEventListener("click", e=>{
+  const b = e.target.closest("[data-missedit]"); if(!b) return;
+  const p = prodById(b.dataset.missedit); if(!p) return;
+  document.getElementById("autoImgModal").style.display = "none";
+  pmEditOpen(p);
+});
 document.getElementById("aiClear").onclick = async ()=>{
   if(aiRunning) return;
   const n = DB.products.filter(p=>p.img).length;
-  if(!n){ dlgAlert("Belum ada foto produk."); return; }
+  const m = DB.products.filter(p=>p.aiMiss).length;
+  if(!n && !m){ dlgAlert("Belum ada foto produk."); return; }
   if(!await dlgConfirm("Hapus foto dari " + n + " produk? Bisa dicari lagi dengan Foto Otomatis.", "Hapus")) return;
-  DB.products.forEach(p=>{ if(p.img) p.img = ""; });
+  DB.products.forEach(p=>{ if(p.img) p.img = ""; if(p.aiMiss) delete p.aiMiss; });
   save(); renderProduk(); openAutoImg();
   dlgAlert("Semua foto produk dihapus.");
 };
@@ -3599,7 +3623,7 @@ async function aiFind(p){
 async function aiRun(){
   if(aiRunning) return;
   if(!SERPER_KEY && window.firebase && fbDb){ try{ await loadImgSearch(); }catch(e){} }
-  const all = DB.products.filter(p=>!p.img && !p.aiMiss);
+  const all = DB.products.filter(aiEligible);
   if(!all.length) return;
   const maxN = parseInt(document.getElementById("aiMax").value) || 0;
   const queue = maxN > 0 ? all.slice(0, maxN) : all;
@@ -3618,7 +3642,7 @@ async function aiRun(){
     status.textContent = (i + 1) + " / " + queue.length + " — " + p.name;
     prog.style.width = Math.round(i / queue.length * 100) + "%";
     aiSkipNow = false;
-    aiDeadline = Date.now() + 10000;
+    aiDeadline = Date.now() + 20000;
     let dataUrl = "";
     try{
       dataUrl = await Promise.race([
@@ -3632,19 +3656,21 @@ async function aiRun(){
     const cur = prodById(p.id) || p;
     if(aiSkipNow){ skip++; aiAddCard(cur, "skip"); }
     else if(dataUrl){ cur.img = dataUrl; delete cur.aiMiss; ok++; aiAddCard(cur, true); }
-    else { cur.aiMiss = Date.now(); fail++; aiAddCard(cur, false); }
+    else if(aiStop || (aiDeadline && Date.now() >= aiDeadline)){ skip++; aiAddCard(cur, "skip"); }
+    else { cur.aiMiss = cur.name; fail++; aiAddCard(cur, false); }
     if(i % 10 === 9) save();
     await new Promise(r=>setTimeout(r, 200));
   }
   aiDeadline = 0;
   save(); renderAll();
   prog.style.width = "100%";
-  const sisa = DB.products.filter(p=>!p.img && !p.aiMiss).length;
+  const sisa = DB.products.filter(aiEligible).length;
   status.textContent = "Selesai: " + ok + " foto terpasang" + (fail ? ", " + fail + " tidak ditemukan" : "") + (skip ? ", " + skip + " dilewati" : "") + (aiStop ? " (dihentikan)" : "") + (sisa ? ". Masih ada " + sisa + " produk belum dicari — jalankan lagi untuk melanjutkan." : ". Periksa hasilnya — ketuk ✕ pada foto yang salah.");
   aiRunning = false;
   document.getElementById("aiStop").style.display = "none";
   document.getElementById("aiSkip").style.display = "none";
   document.getElementById("aiOpts").style.display = "";
+  renderAiMiss();
 }
 document.getElementById("pmSave").onclick = ()=>{
   const name = document.getElementById("pmName").value.trim();
@@ -3668,7 +3694,7 @@ document.getElementById("pmSave").onclick = ()=>{
   data.barcode = barcode;
   if(id){
     const old = prodById(id);
-    const changed = old && (old.name !== data.name || String(old.barcode || "") !== String(data.barcode || ""));
+    const changed = old && old.name !== data.name;
     Object.assign(old, data);
     if(changed) delete old.aiMiss;
   }
@@ -4535,7 +4561,7 @@ function renderBeranda(){
   const lowN = DB.products.filter(p=>!p.noStock && p.stock <= DB.settings.lowStock).length;
   const card = (setKey, defMetric) => { const k = homeEff(S[setKey] || defMetric, defMetric); const m = HOME_METRICS[k]; const r = homeMetricVal(k);
     return `<div class="hcard${k==="stok" && lowN > 0 ? " warn" : ""}"><div class="dot" style="background:${m.tint}"><svg viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg></div><div><div class="v">${r.v}</div><div class="l">${m.label}</div></div></div>`; };
-  document.getElementById("homeCards").innerHTML = card("homeCard1","stok") + card("homeCard2","piutang");
+  document.getElementById("homeCards").innerHTML = card("homeCard1","stok") + card("homeCard2","labaHari");
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
   const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail : "");
 }
