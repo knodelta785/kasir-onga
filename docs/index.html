@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-57";
+var APP_BUILD = "20261130-58";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -44,7 +44,7 @@ input:focus,select:focus{outline:2px solid var(--accent); outline-offset:0; bord
 label{font-size:13px; color:var(--muted); display:block; margin:10px 0 4px}
 
 /* ===== Layout ===== */
-header.topbar{position:sticky; top:0; z-index:30; background:var(--accent); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 14px}
+header.topbar{transform:translateZ(0); position:sticky; top:0; z-index:30; background:var(--accent); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 14px}
 header.topbar .brand{font-weight:800; font-size:20px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 header.topbar .iconbtn{background:rgba(255,255,255,.15); border:none; color:#fff; width:38px; height:38px; border-radius:10px; font-size:18px}
 nav.tabs{position:sticky; top:58px; z-index:29; background:var(--surface); border-bottom:1px solid var(--border); display:flex; overflow-x:auto; scrollbar-width:none}
@@ -475,7 +475,7 @@ nav.tabs button .ti svg, .home-tile .ti svg{display:block}
 .home-grid .home-tile:nth-child(7) .ti{background:#fef9c3; color:#ca8a04}
 .home-grid .home-tile:nth-child(8) .ti{background:#e2e8f0; color:#475569}
 /* bilah navigasi bawah */
-#bottomNav{position:fixed; left:0; right:0; bottom:0; z-index:56; background:var(--surface); border-top:1px solid var(--border); display:none; box-shadow:0 -4px 18px rgba(15,23,42,.06)}
+#bottomNav{transform:translateZ(0); position:fixed; left:0; right:0; bottom:0; z-index:56; background:var(--surface); border-top:1px solid var(--border); display:none; box-shadow:0 -4px 18px rgba(15,23,42,.06)}
 #bottomNav button{flex:1; background:none; border:none; padding:7px 0 9px; font-size:11.5px; font-weight:600; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; min-height:58px; font-family:inherit}
 #bottomNav button.active{color:var(--accent); font-weight:700}
 @media(max-width:1023px){ #bottomNav{display:flex} main{padding-bottom:74px} #cartBar{bottom:78px} body[data-page="beranda"] main{padding-bottom:150px} }
@@ -692,11 +692,11 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 /* bar hijau melayang ala Kasir Pintar */
 #cartBackdrop{position:fixed; inset:0; background:rgba(10,16,40,.45); z-index:65; display:none}
 #cartBackdrop.show{display:block}
-#cartBar{position:fixed; left:12px; right:12px; bottom:12px; z-index:60; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; border:none; border-radius:999px; padding:14px 20px; font:inherit; font-weight:800; font-size:15.5px; display:none; align-items:center; justify-content:space-between; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer}
+#cartBar{transform:translateZ(0); position:fixed; left:12px; right:12px; bottom:12px; z-index:60; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; border:none; border-radius:999px; padding:14px 20px; font:inherit; font-weight:800; font-size:15.5px; display:none; align-items:center; justify-content:space-between; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer}
 /* CTA Transaksi Beranda: bilah besar di zona jempol (di atas menu bawah di HP,
    mengambang di tengah bawah di desktop). Hanya tampil di halaman Beranda
    (body[data-page] diatur gotoPage) dan tidak pernah di Mode Kasir. */
-#homeStart{position:fixed; left:16px; right:16px; bottom:84px; z-index:55; height:54px; border:none; border-radius:16px; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; font:inherit; font-weight:800; font-size:16.5px; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer; display:none}
+#homeStart{transform:translateZ(0); position:fixed; left:16px; right:16px; bottom:84px; z-index:55; height:54px; border:none; border-radius:16px; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; font:inherit; font-weight:800; font-size:16.5px; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer; display:none}
 body[data-page="beranda"] #homeStart{display:block}
 body[data-role="kasir"] #homeStart{display:none!important}
 @media(min-width:1024px){ #homeStart{left:50%; right:auto; transform:translateX(-50%); width:560px; max-width:92vw; bottom:24px} body[data-page="beranda"] main{padding-bottom:96px} }
@@ -2577,6 +2577,7 @@ function gotoPage(page){
   if(page === "admin") loadAdmin();
   closeDrawer();
   renderPageNow(page);
+  calcCart();
   backRearmNow();
   syncWakeLock();
 }
@@ -4728,7 +4729,7 @@ function renderBeranda(){
   const lowN = DB.products.filter(p=>!p.noStock && p.stock <= DB.settings.lowStock).length;
   const card = (setKey, defMetric) => { const k = homeEff(S[setKey] || defMetric, defMetric); const m = HOME_METRICS[k]; const r = homeMetricVal(k);
     return `<div class="hcard${k==="stok" && lowN > 0 ? " warn" : ""}"><div class="dot" style="background:${m.tint}"><svg viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg></div><div><div class="v">${r.v}</div><div class="l">${m.label}</div></div></div>`; };
-  document.getElementById("homeCards").innerHTML = card("homeCard1","stok") + card("homeCard2","labaHari");
+  setHTML(document.getElementById("homeCards"), card("homeCard1","stok") + card("homeCard2","labaHari"));
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
   const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail : "");
 }
