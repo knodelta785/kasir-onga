@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-43";
+var APP_BUILD = "20261130-44";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1296,10 +1296,16 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
       <div style="height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden"><div id="aiProg" style="height:100%; width:0%; background:var(--accent); transition:width .2s"></div></div>
       <p class="small" id="aiStatus" style="margin:6px 0 0"></p>
     </div>
+    <div class="row" id="aiOpts" style="margin-top:12px; align-items:center; gap:8px">
+      <span class="small">Maks. produk sesi ini</span>
+      <input type="number" id="aiMax" value="50" min="0" style="width:76px">
+      <span class="small muted">0 = semua • maks 10 dtk/produk</span>
+    </div>
     <div id="aiGrid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; max-height:44vh; overflow:auto; margin-top:12px"></div>
     <div class="row" style="margin-top:14px">
       <button class="btn ghost" id="aiClose" style="flex:1">Tutup</button>
       <button class="btn red" id="aiStop" style="flex:1; display:none">Berhenti</button>
+      <button class="btn" id="aiSkip" style="flex:1; display:none">Lewati ⏭</button>
       <button class="btn primary" id="aiStart" style="flex:1">Mulai Cari</button>
     </div>
     <button class="btn ghost block" id="aiClear" style="margin-top:8px">🧹 Hapus Semua Foto Produk</button>
@@ -3025,7 +3031,8 @@ document.getElementById("importGo").onclick = ()=>{
 };
 
 /* ---------- Foto otomatis dari internet (Open Food Facts / Wikimedia) ---------- */
-let aiRunning = false, aiStop = false;
+let aiRunning = false, aiStop = false, aiSkipNow = false, aiDeadline = 0;
+function aiCut(){ return aiSkipNow || aiStop || (aiDeadline && Date.now() >= aiDeadline); }
 /* Keluarga basis data terbuka satu API: makanan, produk umum, kosmetik, pakan hewan */
 const OFF_HOSTS = ["https://world.openfoodfacts.org", "https://world.openfoodfacts.net", "https://world.openproductsfacts.org", "https://world.openproductsfacts.net", "https://world.openbeautyfacts.org", "https://world.openpetfoodfacts.org"];
 function aiCleanName(name){
@@ -3038,7 +3045,8 @@ function aiTokens(s){ return String(s || "").toLowerCase().split(/[^a-z0-9]+/).f
 function aiOverlap(a, b){ const B = new Set(aiTokens(b)); return aiTokens(a).filter(t=>B.has(t)).length; }
 async function aiFetchJson(url){
   const ctl = new AbortController();
-  const tm = setTimeout(()=>ctl.abort(), 6000);
+  const budget = aiDeadline ? Math.max(400, Math.min(6000, aiDeadline - Date.now())) : 6000;
+  const tm = setTimeout(()=>ctl.abort(), budget);
   try{ const r = await fetch(url, {signal: ctl.signal}); if(!r.ok) throw new Error("http " + r.status); return await r.json(); }
   finally{ clearTimeout(tm); }
 }
@@ -3078,7 +3086,7 @@ let aiSerperDead = false;
 async function aiSerper(q){
   if(!SERPER_KEY || aiSerperDead) return [];
   try{
-    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 10000);
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), aiDeadline ? Math.max(400, Math.min(10000, aiDeadline - Date.now())) : 10000);
     const r = await fetch("https://google.serper.dev/images", {method: "POST", signal: ctl.signal, headers: {"X-API-KEY": SERPER_KEY, "Content-Type": "application/json"}, body: JSON.stringify({q: q, gl: "id", hl: "id", num: 8})});
     clearTimeout(to);
     if(!r.ok) throw new Error("http " + r.status);
@@ -3116,9 +3124,11 @@ async function aiWikimedia(q){
 function aiLoadImage(url){
   return new Promise((res, rej)=>{
     const img = new Image();
+    const budget = aiDeadline ? Math.max(400, aiDeadline - Date.now()) : 8000;
+    const tm = setTimeout(()=>rej(new Error("img-timeout")), budget);
     img.crossOrigin = "anonymous";
-    img.onload = ()=>res(img);
-    img.onerror = ()=>rej(new Error("img"));
+    img.onload = ()=>{ clearTimeout(tm); res(img); };
+    img.onerror = ()=>{ clearTimeout(tm); rej(new Error("img")); };
     img.src = url;
   });
 }
@@ -3147,7 +3157,9 @@ function aiAddCard(p, found){
   const grid = document.getElementById("aiGrid");
   const cell = document.createElement("div");
   cell.style.cssText = "text-align:center; font-size:11px";
-  if(found){
+  if(found === "skip"){
+    cell.innerHTML = `<div style="width:100%; aspect-ratio:1; border-radius:10px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:22px">⏭</div><div style="margin-top:4px; line-height:1.3" class="muted">${esc(p.name)}<br>Dilewati</div>`;
+  } else if(found){
     cell.innerHTML = `<div style="position:relative"><img src="${p.img}" style="width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px"><button data-aidel="${p.id}" title="Hapus foto ini" style="position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:99px; border:none; background:rgba(220,38,38,.92); color:#fff; font-weight:700; cursor:pointer">✕</button></div><div style="margin-top:4px; line-height:1.3">${esc(p.name)}</div>`;
   } else {
     cell.innerHTML = `<div style="width:100%; aspect-ratio:1; border-radius:10px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:22px">📦</div><div style="margin-top:4px; line-height:1.3" class="muted">${esc(p.name)}<br>Tidak ditemukan</div>`;
@@ -3167,11 +3179,14 @@ function openAutoImg(){
   const n = DB.products.filter(p=>!p.img).length;
   document.getElementById("aiInfo").textContent = n ? (n + " produk belum punya foto. Pencarian berdasarkan nama/barcode" + (imgConfigured() ? " lewat Serper (gambar Google) lebih dulu, lalu" : " di") + " basis data terbuka: makanan & minuman, produk kemasan umum, kosmetik, pakan hewan, buku, dan Wikimedia. Kecocokan nama disaring ketat — lebih baik tidak ketemu daripada salah foto. Yang tidak ketemu tetap bisa diisi manual lewat edit produk.") : "Semua produk sudah punya foto.";
   document.getElementById("aiStart").style.display = n ? "" : "none";
+  document.getElementById("aiSkip").style.display = "none";
+  document.getElementById("aiOpts").style.display = "";
   document.getElementById("autoImgModal").style.display = "flex";
 }
 document.getElementById("autoImgBtn").onclick = openAutoImg;
 document.getElementById("aiClose").onclick = ()=>{ if(!aiRunning) document.getElementById("autoImgModal").style.display = "none"; };
 document.getElementById("aiStop").onclick = ()=>{ aiStop = true; };
+document.getElementById("aiSkip").onclick = ()=>{ aiSkipNow = true; };
 document.getElementById("aiStart").onclick = ()=>aiRun();
 document.getElementById("aiClear").onclick = async ()=>{
   if(aiRunning) return;
@@ -3182,51 +3197,70 @@ document.getElementById("aiClear").onclick = async ()=>{
   save(); renderProduk(); openAutoImg();
   dlgAlert("Semua foto produk dihapus.");
 };
+async function aiFind(p){
+  let dataUrl = "";
+  const pools = [];
+  if(p.barcode && String(p.barcode).length >= 8 && !String(p.barcode).startsWith("200")) pools.push({l: await aiOffBarcode(String(p.barcode)), x: true});
+  if(!aiCut()) pools.push({l: await aiSerper(aiCleanName(p.name)), x: false});
+  if(!aiCut()) pools.push({l: await aiOffSearch(aiCleanName(p.name)), x: false});
+  if(!aiCut()) pools.push({l: await aiOpenLibrary(aiCleanName(p.name)), x: false});
+  if(!aiCut()) pools.push({l: await aiWikimedia(aiCleanName(p.name)), x: false});
+  for(const pool of pools){
+    if(dataUrl || !pool.l.length) continue;
+    const cands = pool.x ? pool.l.slice(0, 3) : aiGate(p.name, pool.l).slice(0, 4);
+    for(const c of cands){
+      if(aiCut()) return dataUrl;
+      const url = c.image_front_small_url || c.image_front_url;
+      if(!url) continue;
+      try{ const img = await aiLoadImage(url); dataUrl = aiCompressSquare(img); if(dataUrl) break; }catch(e){}
+    }
+  }
+  return dataUrl;
+}
 async function aiRun(){
   if(aiRunning) return;
   if(!SERPER_KEY && window.firebase && fbDb){ try{ await loadImgSearch(); }catch(e){} }
-  const queue = DB.products.filter(p=>!p.img);
-  if(!queue.length) return;
+  const all = DB.products.filter(p=>!p.img);
+  if(!all.length) return;
+  const maxN = parseInt(document.getElementById("aiMax").value) || 0;
+  const queue = maxN > 0 ? all.slice(0, maxN) : all;
   aiRunning = true; aiStop = false;
   document.getElementById("aiStart").style.display = "none";
   document.getElementById("aiStop").style.display = "";
+  document.getElementById("aiSkip").style.display = "";
+  document.getElementById("aiOpts").style.display = "none";
   document.getElementById("aiProgWrap").style.display = "";
   document.getElementById("aiGrid").innerHTML = "";
   const prog = document.getElementById("aiProg"), status = document.getElementById("aiStatus");
-  let ok = 0, fail = 0;
+  let ok = 0, fail = 0, skip = 0;
   for(let i = 0; i < queue.length; i++){
     if(aiStop) break;
     const p = queue[i];
     status.textContent = (i + 1) + " / " + queue.length + " — " + p.name;
     prog.style.width = Math.round(i / queue.length * 100) + "%";
+    aiSkipNow = false;
+    aiDeadline = Date.now() + 10000;
     let dataUrl = "";
     try{
-      const pools = [];
-      if(p.barcode && String(p.barcode).length >= 8 && !String(p.barcode).startsWith("200")) pools.push({l: await aiOffBarcode(String(p.barcode)), x: true});
-      pools.push({l: await aiSerper(aiCleanName(p.name)), x: false});
-      pools.push({l: await aiOffSearch(aiCleanName(p.name)), x: false});
-      pools.push({l: await aiOpenLibrary(aiCleanName(p.name)), x: false});
-      pools.push({l: await aiWikimedia(aiCleanName(p.name)), x: false});
-      for(const pool of pools){
-        if(dataUrl || !pool.l.length) continue;
-        const cands = pool.x ? pool.l.slice(0, 3) : aiGate(p.name, pool.l).slice(0, 4);
-        for(const c of cands){
-          const url = c.image_front_small_url || c.image_front_url;
-          if(!url) continue;
-          try{ const img = await aiLoadImage(url); dataUrl = aiCompressSquare(img); if(dataUrl) break; }catch(e){}
-        }
-      }
-    }catch(e){}
-    if(dataUrl){ p.img = dataUrl; ok++; aiAddCard(p, true); }
+      dataUrl = await Promise.race([
+        aiFind(p),
+        new Promise(res=>{ const iv = setInterval(()=>{ if(aiCut()){ clearInterval(iv); res(""); } }, 120); })
+      ]);
+    }catch(e){ dataUrl = ""; }
+    if(aiSkipNow){ skip++; aiAddCard(p, "skip"); }
+    else if(dataUrl){ p.img = dataUrl; ok++; aiAddCard(p, true); }
     else { fail++; aiAddCard(p, false); }
     if(i % 10 === 9) save();
     await new Promise(r=>setTimeout(r, 200));
   }
+  aiDeadline = 0;
   save(); renderAll();
   prog.style.width = "100%";
-  status.textContent = "Selesai: " + ok + " foto terpasang" + (fail ? ", " + fail + " tidak ditemukan" : "") + (aiStop ? " (dihentikan)" : "") + ". Periksa hasilnya — ketuk ✕ pada foto yang salah.";
+  status.textContent = "Selesai: " + ok + " foto terpasang" + (fail ? ", " + fail + " tidak ditemukan" : "") + (skip ? ", " + skip + " dilewati" : "") + (aiStop ? " (dihentikan)" : "") + (queue.length < all.length ? ". Sesi dibatasi " + queue.length + " produk — jalankan lagi untuk " + (all.length - ok) + " sisanya." : ". Periksa hasilnya — ketuk ✕ pada foto yang salah.");
   aiRunning = false;
   document.getElementById("aiStop").style.display = "none";
+  document.getElementById("aiSkip").style.display = "none";
+  document.getElementById("aiOpts").style.display = "";
 }
 document.getElementById("pmSave").onclick = ()=>{
   const name = document.getElementById("pmName").value.trim();
