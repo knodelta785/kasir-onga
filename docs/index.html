@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-46";
+var APP_BUILD = "20261130-49";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1792,8 +1792,8 @@ function seedData(){
 function emptyData(){
   return {
     settings:{shopName:"Toko Saya", shopAddr:"", shopWa:"", receiptFooter:"Terima kasih sudah belanja!", accent:"#2563eb", lowStock:10, theme:"light"},
-    categories:[],
-    products:[], transactions:[], held:[], stockMoves:[], customers:[], suppliers:[], purchases:[],
+    categories:[], tombs:{},
+    products:[], transactions:[], held:[], stockMoves:[], customers:[], suppliers:[], purchases:[], expenses:[],
   };
 }
 
@@ -1804,6 +1804,105 @@ try{
 }catch(e){ DB = emptyData(); }
 let dbOwnerUid = null;
 try{ dbOwnerUid = localStorage.getItem(LS_KEY + ":owner") || null; }catch(e){}
+/* prodSlim: produk di memori berasal dari salinan ramping (tanpa foto)
+   sehingga foto lokal tidak boleh menang gabung atas foto server. */
+let prodSlim = false;
+try{ prodSlim = localStorage.getItem(LS_KEY + ":slim") === "1"; }catch(e){}
+try{ localStorage.removeItem(LS_KEY + ":wiped"); }catch(e){} /* penanda lama (global) diganti per-akun */
+/* ---------- Penanda hapus (tombstone) ----------
+   Gabungan per-id bersifat union: item yang DIHAPUS di satu perangkat
+   akan bangkit lagi dari salinan server/perangkat lain bila tidak
+   ditandai. save() membandingkan id array dengan keadaan terakhir
+   yang dikenal (idBase); id yang hilang dicatat di DB.tombs dan ikut
+   tersinkron di dokumen utama, sehingga semua jalur gabung melewati
+   item itu (hapus menang atas salinan basi). Penanda dibuang saat
+   item sudah tidak ada di server (sudah terpropagasi) atau > 30 hari. */
+const TOMB_KEYS = ["categories","transactions","held","stockMoves","customers","suppliers","purchases","expenses"];
+let idBase = null;
+function snapIds(){
+  const m = {};
+  TOMB_KEYS.forEach(k=>{ const s = new Set(); (Array.isArray(DB[k]) ? DB[k] : []).forEach(it=>{ if(it && it.id !== undefined) s.add(String(it.id)); }); m[k] = s; });
+  return m;
+}
+function resetIdBase(){ idBase = snapIds(); }
+function noteDeletions(){
+  if(!DB.tombs || typeof DB.tombs !== "object" || Array.isArray(DB.tombs)) DB.tombs = {};
+  if(!idBase){ resetIdBase(); return; }
+  const now = Date.now();
+  TOMB_KEYS.forEach(k=>{
+    const cur = new Set(); (Array.isArray(DB[k]) ? DB[k] : []).forEach(it=>{ if(it && it.id !== undefined) cur.add(String(it.id)); });
+    idBase[k].forEach(id=>{ if(!cur.has(id)){ if(!DB.tombs[k]) DB.tombs[k] = {}; DB.tombs[k][id] = now; } });
+    if(DB.tombs[k]) cur.forEach(id=>{ delete DB.tombs[k][id]; });
+    idBase[k] = cur;
+  });
+}
+function mergeArrT(k, loc, rem){
+  const t = (DB.tombs && DB.tombs[k]) || {};
+  const seen = {}, out = [];
+  (Array.isArray(loc) ? loc : []).forEach(it=>{ if(it && it.id !== undefined && t[String(it.id)]) return; out.push(it); if(it && it.id !== undefined) seen[String(it.id)] = 1; });
+  (Array.isArray(rem) ? rem : []).forEach(it=>{ if(it && it.id !== undefined && !seen[String(it.id)] && !t[String(it.id)]) out.push(it); });
+  return out;
+}
+function mergeTombs(remote){
+  if(!remote || !remote.tombs || typeof remote.tombs !== "object") return;
+  if(!DB.tombs || typeof DB.tombs !== "object" || Array.isArray(DB.tombs)) DB.tombs = {};
+  Object.keys(remote.tombs).forEach(k=>{
+    const rt = remote.tombs[k] || {};
+    if(!DB.tombs[k]) DB.tombs[k] = {};
+    Object.keys(rt).forEach(id=>{ if(!DB.tombs[k][id] || rt[id] > DB.tombs[k][id]) DB.tombs[k][id] = rt[id]; });
+  });
+}
+function pruneTombs(remote){
+  if(!DB.tombs) return;
+  const cutoff = Date.now() - 30*24*3600*1000;
+  TOMB_KEYS.forEach(k=>{
+    const t = DB.tombs[k]; if(!t) return;
+    const remIds = {};
+    if(remote && Array.isArray(remote[k])) remote[k].forEach(it=>{ if(it && it.id !== undefined) remIds[String(it.id)] = 1; });
+    Object.keys(t).forEach(id=>{ if(t[id] < cutoff || (remote && !remIds[id])) delete t[id]; });
+    if(!Object.keys(t).length) delete DB.tombs[k];
+  });
+}
+/* ---------- Penanda reset/pulih per akun (":wiped:<uid>") ---------- */
+function wipedKey(){
+  let uid = (typeof currentUser !== "undefined" && currentUser && currentUser.uid) ? currentUser.uid : "";
+  if(!uid){
+    /* Pemulihan offline berjalan sebelum currentUser terisi; pakai
+       uid akun terakhir di perangkat ini agar penanda era tidak
+       jatuh ke kunci global dan tertukar antar akun. */
+    try{ const lu = JSON.parse(localStorage.getItem(LS_KEY + ":lastUser") || "null"); if(lu && lu.uid) uid = lu.uid; }catch(e){}
+  }
+  return LS_KEY + ":wiped" + (uid ? ":" + uid : "");
+}
+function isWiped(){ try{ return localStorage.getItem(wipedKey()) === "1"; }catch(e){ return false; } }
+function setWiped(){ try{ localStorage.setItem(wipedKey(), "1"); }catch(e){} }
+function clearWiped(){ try{ localStorage.removeItem(wipedKey()); }catch(e){} }
+/* ---------- Basis settings per akun untuk gabung 3-arah ----------
+   Nilai settings terakhir yang tersinkron; saat gabung, kolom yang
+   TIDAK diubah perangkat ini mengikuti server, yang diubah menang. */
+function setBaseKey(){ return LS_KEY + ":setbase" + (typeof currentUser !== "undefined" && currentUser && currentUser.uid ? ":" + currentUser.uid : ""); }
+function getSetBase(){ try{ return JSON.parse(localStorage.getItem(setBaseKey()) || "null"); }catch(e){ return null; } }
+function putSetBase(s){ try{ localStorage.setItem(setBaseKey(), JSON.stringify(s || {})); }catch(e){} }
+function mergeSettings3(local, remote){
+  const out = Object.assign({}, local || {});
+  const base = getSetBase();
+  if(!base || !remote) return out;
+  Object.keys(remote).forEach(k=>{
+    if(k === "planUntil" || k === "createdAt" || k === "subRequest" || k === "epoch") return;
+    const lv = JSON.stringify((local || {})[k]), bv = JSON.stringify(base[k]), rv = JSON.stringify(remote[k]);
+    if(lv === bv && rv !== bv){ if(remote[k] === undefined) delete out[k]; else out[k] = remote[k]; }
+  });
+  return out;
+}
+function subMerged(local, remote){
+  /* subRequest: nilai lokal menang HANYA bila lokal mengubahnya sejak
+     sinkron terakhir (permintaan baru / pembatalan). Bila lokal tidak
+     menyentuhnya, ikuti server (admin bisa saja sudah menyetujui). */
+  const bs = getSetBase() || {};
+  const lSub = local === undefined ? null : local, bSub = bs.subRequest === undefined ? null : bs.subRequest, rSub = remote === undefined ? null : remote;
+  if(JSON.stringify(lSub) === JSON.stringify(bSub)) return rSub;
+  return lSub;
+}
 function normalizeDb(){
   if(!DB.settings) DB.settings = {};
   if(!Array.isArray(DB.products)) DB.products = [];
@@ -1815,7 +1914,9 @@ function normalizeDb(){
   if(!Array.isArray(DB.transactions)) DB.transactions = [];
   if(!Array.isArray(DB.held)) DB.held = [];
   if(!Array.isArray(DB.stockMoves)) DB.stockMoves = [];
+  if(!DB.tombs || typeof DB.tombs !== "object" || Array.isArray(DB.tombs)) DB.tombs = {};
   if(!DB._updatedAt) DB._updatedAt = Date.now();
+  resetIdBase();
 }
 normalizeDb();
 /* Data lokal disimpan umum (untuk tampil cepat) DAN per akun
@@ -1826,22 +1927,29 @@ function persistDb(){
   try{
     localStorage.setItem(key, JSON.stringify(DB));
     if(dbOwnerUid){ try{ localStorage.removeItem(LS_KEY); }catch(e){} }
+    if(!prodSlim){ try{ localStorage.removeItem(LS_KEY + ":slim"); }catch(e){} }
     return;
   }catch(e){}
-  /* Kuota penyimpanan penuh: simpan tanpa foto produk (foto tetap
-     aman di server) agar data penting tidak ikut gagal tersimpan. */
+  /* Kuota penyimpanan penuh: simpan tanpa foto produk agar data
+     penting tidak ikut gagal tersimpan. Salinan ramping DITANDAI
+     (":slim") agar saat login berikutnya foto dari server tidak
+     kalah gabung oleh salinan lokal yang tidak berfoto. */
   try{
     const slim = Object.assign({}, DB, {products: (DB.products || []).map(p=>{ const c = Object.assign({}, p); delete c.img; return c; })});
     localStorage.setItem(key, JSON.stringify(slim));
+    try{ localStorage.setItem(LS_KEY + ":slim", "1"); }catch(e){}
     setSync("Penyimpanan perangkat penuh — foto tidak disimpan lokal");
   }catch(e){}
 }
 function switchDbTo(uid){
   if(!uid || dbOwnerUid === uid) return;
-  let own = null;
-  try{ own = JSON.parse(localStorage.getItem(LS_KEY + ":db:" + uid) || "null"); }catch(e){}
+  let own = null, hadCopy = false;
+  try{ const raw = localStorage.getItem(LS_KEY + ":db:" + uid); if(raw){ own = JSON.parse(raw); hadCopy = !!own; } }catch(e){}
   if(!own && dbOwnerUid) own = emptyData();
   if(!own) return;
+  /* Penanda baseline ada tapi salinan akun hilang: penanda itu tidak
+     bisa dipercaya — hapus agar snapshot pertama mengadopsi server. */
+  if(!hadCopy){ try{ localStorage.removeItem(LS_KEY + ":synced:" + uid); }catch(e){} }
   DB = own;
   normalizeDb();
   prodBase = {}; prodInitStarted = false; prodsReady = false; tenantReady = false; mainMerged = false; localDirty = false; dirtyCount = 0;
@@ -1862,37 +1970,120 @@ function claimDbFor(uid){
    1 MB dokumen utama. Perangkat lain menerima perubahan lewat
    onSnapshot (real-time). Bila FIREBASE_CONFIG kosong, aplikasi
    berjalan mode lokal. */
-let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "", tenantReady = false, tenantExisted = false, mainMerged = false, localDirty = false, dirtyCount = 0, lastRemoteUpd = 0;
+let fbDoc = null, applyingRemote = false, pushTimer = null, offlineMode = false, offlineEmail = "", tenantReady = false, tenantExisted = false, mainMerged = false, localDirty = false, dirtyCount = 0, lastRemoteUpd = 0, epochJumped = false, docGone = false;
 function setSync(txt){ const el = document.getElementById("syncStatus"); if(el) el.textContent = txt; }
 function save(){
   DB._updatedAt = Date.now();
+  noteDeletions();
   localDirty = true; dirtyCount++;
   if(offlineMode || fbDoc){ try{ localStorage.setItem(LS_KEY + ":offlineDirty", "1"); }catch(e){} }
   persistDb()
   schedulePush();
 }
 function schedulePush(){
-  if(!fbDoc || applyingRemote) return;
+  if(!fbDoc || applyingRemote || docGone) return;
   setSync("Menyimpan...");
   clearTimeout(pushTimer);
   pushTimer = setTimeout(pushNow, 400);
 }
-function pushNow(){
-  if(!fbDoc || !tenantReady) return Promise.resolve(false);
-  DB._updatedAt = Date.now();
-  persistDb()
-  const main = Object.assign({}, DB, {products: []});
-  const dc = dirtyCount;
-  const pMain = fbDoc.set(main).then(()=>true).catch(()=>{ setSync("Gagal simpan / offline"); return false; });
-  const pProds = pushProds();
-  return Promise.all([pMain, pProds]).then(([okMain, okProds])=>{
+let pushInFlight = false, pushQueued = false;
+async function pushNow(){
+  if(!fbDoc || !tenantReady || docGone) return false;
+  if(pushInFlight){ pushQueued = true; return false; }
+  pushInFlight = true;
+  try{
+    /* Gabung per-id dengan server SEBELUM menulis. Dokumen utama ditulis
+       utuh (whole-doc): tanpa gabung ini, data perangkat lain yang belum
+       sempat diterima perangkat ini bisa tertimpa oleh push kita. */
+    try{
+      const wiped = isWiped();
+      if(!wiped){
+        const snap = await fbDoc.get();
+        if(snap.exists){
+          const remote = snap.data();
+          const rEpoch = (remote && remote.settings && remote.settings.epoch) || 0;
+          const lEpoch = (DB.settings && DB.settings.epoch) || 0;
+          if(remote && rEpoch > lEpoch){
+            /* Perangkat lain me-reset/memulihkan: dunia lama gugur,
+               adopsi keadaan server, jangan gabung data lama ke dalamnya. */
+            const keepP0 = DB.products;
+            DB = remote;
+            DB.products = keepP0;
+            if(!Array.isArray(DB.categories)) DB.categories = [];
+            if(!Array.isArray(DB.transactions)) DB.transactions = [];
+            if(!Array.isArray(DB.held)) DB.held = [];
+            if(!Array.isArray(DB.stockMoves)) DB.stockMoves = [];
+            if(!Array.isArray(DB.customers)) DB.customers = [];
+            if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
+            if(!Array.isArray(DB.expenses)) DB.expenses = [];
+            if(!Array.isArray(DB.purchases)) DB.purchases = [];
+            epochJumped = true;
+            persistDb();
+            resetIdBase();
+            putSetBase(DB.settings);
+            renderAll();
+          }
+          else if(remote && rEpoch === lEpoch){
+            /* Selalu gabung, bukan hanya bila _updatedAt berbeda:
+               persetujuan admin adalah update() parsial yang tidak
+               mengubah _updatedAt, jadi selisih cap waktu bukan
+               penanda perubahan yang bisa diandalkan. */
+            const before = DB.transactions.length + DB.customers.length + DB.purchases.length + DB.expenses.length;
+            const beforeSet = JSON.stringify(DB.settings || {});
+            const keepP = DB.products;
+            mergeTombs(remote);
+            const mSet = mergeSettings3(DB.settings, remote.settings);
+            if(remote.settings){
+              ["planUntil","createdAt"].forEach(k=>{ if(remote.settings[k] !== undefined) mSet[k] = remote.settings[k]; else delete mSet[k]; });
+              const sr = subMerged(DB.settings ? DB.settings.subRequest : undefined, remote.settings.subRequest);
+              if(sr === null || sr === undefined) delete mSet.subRequest; else mSet.subRequest = sr;
+            }
+            DB = Object.assign({}, DB, {
+              settings: mSet,
+              categories: mergeArrT("categories", DB.categories, remote.categories),
+              transactions: mergeArrT("transactions", DB.transactions, remote.transactions),
+              held: mergeArrT("held", DB.held, remote.held),
+              stockMoves: mergeArrT("stockMoves", DB.stockMoves, remote.stockMoves),
+              customers: mergeArrT("customers", DB.customers, remote.customers),
+              suppliers: mergeArrT("suppliers", DB.suppliers, remote.suppliers),
+              purchases: mergeArrT("purchases", DB.purchases, remote.purchases),
+              expenses: mergeArrT("expenses", DB.expenses, remote.expenses),
+              products: keepP
+            });
+            pruneTombs(remote);
+            resetIdBase();
+            const after = DB.transactions.length + DB.customers.length + DB.purchases.length + DB.expenses.length;
+            persistDb();
+            if(after !== before || JSON.stringify(DB.settings || {}) !== beforeSet){ renderAll(); renderSub(); }
+          }
+        }
+      }
+    }catch(e){}
+    DB._updatedAt = Date.now();
+    persistDb()
+    const main = Object.assign({}, DB, {products: []});
+    const dc = dirtyCount;
+    const pMain = fbDoc.set(main).then(()=>true).catch(()=>{ setSync("Gagal simpan / offline"); return false; });
+    const pProds = pushProds();
+    const rs = await Promise.all([pMain, pProds]);
+    const okMain = rs[0], okProds = rs[1];
     if(okMain && okProds && dirtyCount === dc){
       localDirty = false;
       setSync("Real-time aktif");
-      if(prodsReady){ try{ localStorage.removeItem(LS_KEY + ":offlineDirty"); localStorage.removeItem(LS_KEY + ":wiped"); }catch(e){} }
+      putSetBase(DB.settings);
+      if(prodsReady){ try{ localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){} clearWiped(); }
+    }
+    if(okMain && okProds && epochJumped){
+      localDirty = false;
+      try{ localStorage.removeItem(LS_KEY + ":offlineDirty"); }catch(e){}
+      prodInitStarted = false;
+      setTimeout(()=>{ if(fbProdCol && !prodInitStarted){ prodInitStarted = true; initProds(null); } }, 0);
     }
     return okMain && okProds;
-  });
+  }finally{
+    pushInFlight = false;
+    if(pushQueued){ pushQueued = false; pushNow(); }
+  }
 }
 
 /* ---------- Produk per dokumen (subcollection produk) ----------
@@ -1979,14 +2170,16 @@ async function checkBuildUpdate(){
 window.addEventListener("online", checkBuildUpdate);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkBuildUpdate(); });
 
+let initProdsLegacy = null, initProdsRetries = 0;
 async function initProds(legacy){
   if(!fbProdCol) return;
+  if(legacy) initProdsLegacy = legacy;
   try{
     const snap = await fbProdCol.get();
     if(!snap.empty){
       const remoteProds = snap.docs.map(d=>d.data());
       let dirty = false;
-      try{ dirty = localStorage.getItem(LS_KEY + ":offlineDirty") === "1"; if(dirty && localStorage.getItem(LS_KEY + ":wiped") === "1") dirty = false; }catch(e){}
+      try{ dirty = localStorage.getItem(LS_KEY + ":offlineDirty") === "1"; if(dirty && (isWiped() || epochJumped)) dirty = false; if(dirty && prodSlim) dirty = false; }catch(e){}
       applyingRemote = true;
       if(dirty){
         const seen = {}, merged = [];
@@ -1999,6 +2192,7 @@ async function initProds(legacy){
         DB.products = remoteProds;
         prodBase = {};
         DB.products.forEach(p=>{ prodBase[String(p.id)] = prodJson(p); });
+        prodSlim = false; /* produk kini segar dari server, foto lokal bisa dipercaya lagi */
       }
       applyingRemote = false;
     } else if(legacy && legacy.length){
@@ -2013,7 +2207,17 @@ async function initProds(legacy){
     renderAll();
     pushNow();
     subscribeProds();
-  }catch(e){ setSync("Gagal memuat produk"); }
+    initProdsRetries = 0;
+  }catch(e){
+    setSync("Gagal memuat produk");
+    /* Satu kegagalan baca saat login tidak boleh menjepit sesi:
+       coba lagi beberapa kali; prodsReady yang tertahan membuat
+       flag sinkron tidak pernah bersih dan keluar terblokir. */
+    prodInitStarted = false;
+    if(fbProdCol && !prodsReady && ++initProdsRetries <= 5){
+      setTimeout(()=>{ if(fbProdCol && !prodsReady && !prodInitStarted){ prodInitStarted = true; initProds(initProdsLegacy); } }, 3000);
+    }
+  }
 }
 function subscribeProds(){
   if(!fbProdCol) return;
@@ -2026,8 +2230,17 @@ function subscribeProds(){
       const id = ch.doc.id, data = ch.doc.data();
       const idx = DB.products.findIndex(p=>String(p.id) === id);
       if(ch.type === "removed"){
-        if(idx >= 0 && prodBase[id] === prodJson(DB.products[idx])){ DB.products.splice(idx, 1); delete prodBase[id]; changed = true; }
-        else if(idx < 0){ delete prodBase[id]; }
+        /* Hapus di server selalu menang (sejalan penanda hapus di
+           dokumen utama): salinan lokal yang "kotor" pun dibuang,
+           kalau tidak produk yang sudah dihapus di HP lain bangkit
+           lagi saat salinan kotor itu terkirim. */
+        if(idx >= 0){
+          DB.products.splice(idx, 1);
+          const ci = cart.findIndex(c=>String(c.productId) === id);
+          if(ci >= 0) cart.splice(ci, 1);
+          changed = true;
+        }
+        delete prodBase[id];
         return;
       }
       const localDirty = idx >= 0 && prodBase[id] !== prodJson(DB.products[idx]);
@@ -2037,9 +2250,33 @@ function subscribeProds(){
         changed = true;
       }
       else if(localDirty && (data._u || 0) > (DB.products[idx]._u || 0)){
-        DB.products[idx] = data;
+        /* Stok digabung 3-arah dari basis terakhir: perubahan stok
+           lokal (jual/beli) dan perubahan stok server sama-sama
+           dihitung, bukan saling menimpa. Kolom lain mengikuti
+           server yang lebih baru, seperti sebelumnya. */
+        const lp = DB.products[idx];
+        const baseP = prodBase[id] ? JSON.parse(prodBase[id]) : null;
+        if(baseP && !lp.noStock && !data.noStock && typeof lp.stock === "number" && typeof data.stock === "number" && typeof baseP.stock === "number" && (lp.stock !== baseP.stock || data.stock !== baseP.stock)){
+          const mergedStock = Math.max(0, baseP.stock + (lp.stock - baseP.stock) + (data.stock - baseP.stock));
+          DB.products[idx] = Object.assign({}, data, {stock: mergedStock});
+        } else {
+          DB.products[idx] = data;
+        }
         prodBase[id] = prodJson(data);
         changed = true;
+      }
+      else if(localDirty){
+        /* Lokal lebih baru dan akan terkirim — tapi stok server yang
+           berubah sejak basis tidak boleh hilang tertimpa: sesuaikan
+           stok lokal sebesar selisih server, lalu basis mengikuti
+           server agar selisih yang sama tidak dihitung dua kali. */
+        const lp = DB.products[idx];
+        const baseP = prodBase[id] ? JSON.parse(prodBase[id]) : null;
+        if(baseP && !lp.noStock && !data.noStock && typeof lp.stock === "number" && typeof data.stock === "number" && typeof baseP.stock === "number" && data.stock !== baseP.stock){
+          lp.stock = Math.max(0, lp.stock + (data.stock - baseP.stock));
+          prodBase[id] = prodJson(data);
+          changed = true;
+        }
       }
     });
     applyingRemote = false;
@@ -2092,19 +2329,29 @@ function mergeArrById(loc, rem){
   return out;
 }
 function subscribeTenant(uid){
-  tenantReady = false; tenantExisted = false; mainMerged = false; lastRemoteUpd = 0;
+  tenantReady = false; tenantExisted = false; mainMerged = false; lastRemoteUpd = 0; epochJumped = false; docGone = false;
+  /* Penanda sesi-sesi sebelumnya: perangkat yang pernah tersinkron
+     untuk akun ini tapi dokumennya kini tidak ada = dokumen DIHAPUS
+     di server (admin), bukan toko baru. Tanpa ini, login ulang
+     setelah penghapusan akan menciptakan ulang dokumen dari salinan
+     lokal (penghapusan admin batal lewat pintu belakang). */
+  let hadSyncedBefore = false;
+  try{ hadSyncedBefore = localStorage.getItem(LS_KEY + ":synced:" + uid) === "1"; }catch(e){}
   fbDoc = fbDb.collection("toko").doc(uid);
   fbProdCol = fbDoc.collection("produk");
   if(fbUnsub) fbUnsub();
   fbUnsub = fbDoc.onSnapshot(snap=>{
     if(snap.metadata.hasPendingWrites) return;
     if(!snap.exists){
-      if(tenantExisted){ setSync("Dokumen toko tidak ditemukan"); return; }
+      if(tenantExisted || hadSyncedBefore){ docGone = true; setSync("Dokumen toko tidak ditemukan"); return; }
       if(pendingShopName){ DB.settings.shopName = pendingShopName; pendingShopName = ""; }
       tenantReady = true;
-      try{ localStorage.setItem(LS_KEY + ":synced:" + uid, "1"); }catch(e){}
       if(currentUser && DB.settings.ownerEmail !== currentUser.email) DB.settings.ownerEmail = currentUser.email;
-      pushNow(); applyTheme(); syncSettingsForm(); renderAll(); updateAccountUI();
+      /* Penanda :synced hanya dipasang SETELAH dokumen betulan
+         tercipta & terkonfirmasi — penanda itu dipakai untuk
+         membedakan "toko baru" dari "dokumen dihapus admin". */
+      pushNow().then(ok=>{ if(ok){ try{ localStorage.setItem(LS_KEY + ":synced:" + uid, "1"); }catch(e){} } });
+      applyTheme(); syncSettingsForm(); renderAll(); updateAccountUI();
       if(!prodInitStarted){ prodInitStarted = true; initProds(null); }
       return;
     }
@@ -2124,65 +2371,70 @@ function subscribeTenant(uid){
       }
       if(subChanged){ persistDb(); renderSub(); }
     }
-    let offDirty = false, wiped = false, hasBase = false;
+    let offDirty = false, hasBase = false;
+    const wiped = isWiped();
     try{
       offDirty = localStorage.getItem(LS_KEY + ":offlineDirty") === "1";
-      wiped = localStorage.getItem(LS_KEY + ":wiped") === "1";
       hasBase = localStorage.getItem(LS_KEY + ":synced:" + uid) === "1";
     }catch(e){}
-    if(offDirty && !wiped && !mainMerged && remote){
+    const epochAhead = remote && ((remote.settings && remote.settings.epoch) || 0) > ((DB.settings && DB.settings.epoch) || 0);
+    if(epochAhead) epochJumped = true;
+    if(offDirty && !wiped && !epochAhead && !mainMerged && remote){
       mainMerged = true;
       const keepProds2 = DB.products;
+      mergeTombs(remote);
       const mergedSettings = Object.assign({}, remote.settings || {}, DB.settings || {});
-      ["planUntil","createdAt","subRequest"].forEach(k=>{ if(remote.settings && remote.settings[k] !== undefined) mergedSettings[k] = remote.settings[k]; else delete mergedSettings[k]; });
-      const mergeArr = (loc, rem)=>{
-        const seen = {}, out = [];
-        (Array.isArray(loc) ? loc : []).forEach(it=>{ out.push(it); if(it && it.id !== undefined) seen[String(it.id)] = 1; });
-        (Array.isArray(rem) ? rem : []).forEach(it=>{ if(it && it.id !== undefined && !seen[String(it.id)]) out.push(it); });
-        return out;
-      };
+      ["planUntil","createdAt"].forEach(k=>{ if(remote.settings && remote.settings[k] !== undefined) mergedSettings[k] = remote.settings[k]; else delete mergedSettings[k]; });
+      const srF = subMerged(DB.settings ? DB.settings.subRequest : undefined, remote.settings ? remote.settings.subRequest : undefined);
+      if(srF === null || srF === undefined) delete mergedSettings.subRequest; else mergedSettings.subRequest = srF;
       applyingRemote = true;
       DB = Object.assign({}, remote, {
         settings: mergedSettings,
-        categories: mergeArr(DB.categories, remote.categories),
-        transactions: mergeArr(DB.transactions, remote.transactions),
-        held: mergeArr(DB.held, remote.held),
-        stockMoves: mergeArr(DB.stockMoves, remote.stockMoves),
-        customers: mergeArr(DB.customers, remote.customers),
-        suppliers: mergeArr(DB.suppliers, remote.suppliers),
-        purchases: mergeArr(DB.purchases, remote.purchases),
-        expenses: mergeArr(DB.expenses, remote.expenses),
+        tombs: DB.tombs,
+        categories: mergeArrT("categories", DB.categories, remote.categories),
+        transactions: mergeArrT("transactions", DB.transactions, remote.transactions),
+        held: mergeArrT("held", DB.held, remote.held),
+        stockMoves: mergeArrT("stockMoves", DB.stockMoves, remote.stockMoves),
+        customers: mergeArrT("customers", DB.customers, remote.customers),
+        suppliers: mergeArrT("suppliers", DB.suppliers, remote.suppliers),
+        purchases: mergeArrT("purchases", DB.purchases, remote.purchases),
+        expenses: mergeArrT("expenses", DB.expenses, remote.expenses),
         products: keepProds2
       });
       DB._updatedAt = Date.now();
       applyingRemote = false;
+      pruneTombs(remote);
+      resetIdBase();
       persistDb()
       applyTheme(); syncSettingsForm(); renderAll(); renderSub();
     }
     const legacy = (!remote.settings || !remote.settings.splitV) && Array.isArray(remote.products) && remote.products.length ? remote.products : null;
     const remoteNewer = remote && (remote._updatedAt||0) > (DB._updatedAt||0);
     const freshBase = remote && !hasBase && !offDirty && !wiped;
-    if(remote && !offDirty && !wiped && (remoteNewer || freshBase)){
-      if(localDirty && tenantReady){
+    if(remote && !wiped && (epochAhead || (!offDirty && (remoteNewer || freshBase)))){
+      if(localDirty && tenantReady && !epochAhead){
         /* Konflik live dua perangkat: gabung per-id agar penjualan
            perangkat lain tidak tertimpa push whole-doc dari sini. */
         if((remote._updatedAt||0) !== lastRemoteUpd){
           lastRemoteUpd = remote._updatedAt || 0;
           const keepProds3 = DB.products;
+          mergeTombs(remote);
           applyingRemote = true;
           DB = Object.assign({}, DB, {
-            categories: mergeArrById(DB.categories, remote.categories),
-            transactions: mergeArrById(DB.transactions, remote.transactions),
-            held: mergeArrById(DB.held, remote.held),
-            stockMoves: mergeArrById(DB.stockMoves, remote.stockMoves),
-            customers: mergeArrById(DB.customers, remote.customers),
-            suppliers: mergeArrById(DB.suppliers, remote.suppliers),
-            purchases: mergeArrById(DB.purchases, remote.purchases),
-            expenses: mergeArrById(DB.expenses, remote.expenses),
+            categories: mergeArrT("categories", DB.categories, remote.categories),
+            transactions: mergeArrT("transactions", DB.transactions, remote.transactions),
+            held: mergeArrT("held", DB.held, remote.held),
+            stockMoves: mergeArrT("stockMoves", DB.stockMoves, remote.stockMoves),
+            customers: mergeArrT("customers", DB.customers, remote.customers),
+            suppliers: mergeArrT("suppliers", DB.suppliers, remote.suppliers),
+            purchases: mergeArrT("purchases", DB.purchases, remote.purchases),
+            expenses: mergeArrT("expenses", DB.expenses, remote.expenses),
             products: keepProds3
           });
           DB._updatedAt = Date.now();
           applyingRemote = false;
+          pruneTombs(remote);
+          resetIdBase();
           persistDb()
           applyTheme(); syncSettingsForm(); renderAll(); renderSub();
           pushNow();
@@ -2200,9 +2452,13 @@ function subscribeTenant(uid){
         if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
         if(!Array.isArray(DB.expenses)) DB.expenses = [];
         if(!Array.isArray(DB.purchases)) DB.purchases = [];
+        if(!DB.tombs || typeof DB.tombs !== "object" || Array.isArray(DB.tombs)) DB.tombs = {};
         persistDb()
         applyingRemote = false;
+        resetIdBase();
+        putSetBase(DB.settings);
         applyTheme(); syncSettingsForm(); renderAll(); renderSub();
+        if(epochAhead && prodInitStarted){ prodInitStarted = false; setTimeout(()=>{ if(fbProdCol && !prodInitStarted){ prodInitStarted = true; initProds(null); } }, 0); }
         if(currentUser && DB.settings.ownerEmail !== currentUser.email){ DB.settings.ownerEmail = currentUser.email; save(); }
       }
     }
@@ -2516,7 +2772,7 @@ function renderKasir(){
 }
 function discountValue(){
   const v = parseFloat(document.getElementById("discountInput").value)||0;
-  const subtotal = cart.reduce((s,c)=>{ const p=prodById(c.productId); return s+(p?p.price*c.qty:0); },0);
+  const subtotal = cart.reduce((s,c)=>{ const p=prodById(c.productId); return s+(p?effPrice(p, c.qty)*c.qty:0); },0);
   return document.getElementById("discountType").value==="pct" ? Math.round(subtotal*v/100) : v;
 }
 function effPrice(p, qty){
@@ -2676,10 +2932,11 @@ document.getElementById("holdListBtn").onclick = ()=>{
   }).join("") : `<div class="empty">Tidak ada pesanan disimpan dulu.</div>`;
   openModal("holdModal");
 };
-document.getElementById("holdList").addEventListener("click", e=>{
+document.getElementById("holdList").addEventListener("click", async e=>{
   const r = e.target.closest("[data-resume]"), d = e.target.closest("[data-drop]");
   if(r){
     const h = DB.held.find(x=>x.id===r.dataset.resume); if(!h) return;
+    if(cart.length && !await dlgConfirm("Keranjang sekarang akan diganti dengan pesanan yang disimpan. Lanjutkan?", "Ganti")) return;
     cart = h.cart; document.getElementById("discountInput").value = h.discount||""; document.getElementById("discountType").value = h.discountType||"rp";
     cartCust = h.custId ? {id:h.custId, name:h.custName||"Pelanggan"} : null; syncCustBtn();
     DB.held = DB.held.filter(x=>x.id!==h.id); save(); closeModals(); renderKasir();
@@ -2698,7 +2955,7 @@ document.getElementById("payBtn").onclick = ()=>{
     if(!cartCust){ dlgAlert("Pilih pelanggan dulu untuk piutang."); openCustPick(); return; }
     cash = Math.min(debtPaidVal(), total);
   } else cash = total;
-  const items = cart.map(c=>{ const p=prodById(c.productId); return {productId:p.id, name:p.name, price:effPrice(p,c.qty), cost:p.cost, qty:c.qty}; });
+  const items = cart.map(c=>{ const p=prodById(c.productId); return {productId:p.id, name:p.name, price:effPrice(p,c.qty), cost:p.cost, qty:c.qty, noStock:!!p.noStock}; });
   const tx = {id:uid(), ts:Date.now(), items, subtotal, discount:disc, total, pay:payMethod, cash, change, voided:false};
   if(cartCust){ tx.custId = cartCust.id; tx.custName = cartCust.name; }
   if(payMethod==="Piutang"){
@@ -3369,9 +3626,13 @@ async function aiRun(){
         new Promise(res=>{ const iv = setInterval(()=>{ if(aiCut()){ clearInterval(iv); res(""); } }, 120); })
       ]);
     }catch(e){ dataUrl = ""; }
-    if(aiSkipNow){ skip++; aiAddCard(p, "skip"); }
-    else if(dataUrl){ p.img = dataUrl; delete p.aiMiss; ok++; aiAddCard(p, true); }
-    else { p.aiMiss = Date.now(); fail++; aiAddCard(p, false); }
+    /* Tulis hasil ke objek produk TERKINI (sinkron dari perangkat lain
+       bisa mengganti objeknya di tengah jalan; menulis ke objek lama
+       membuat foto hilang senyap). */
+    const cur = prodById(p.id) || p;
+    if(aiSkipNow){ skip++; aiAddCard(cur, "skip"); }
+    else if(dataUrl){ cur.img = dataUrl; delete cur.aiMiss; ok++; aiAddCard(cur, true); }
+    else { cur.aiMiss = Date.now(); fail++; aiAddCard(cur, false); }
     if(i % 10 === 9) save();
     await new Promise(r=>setTimeout(r, 200));
   }
@@ -3394,8 +3655,8 @@ document.getElementById("pmSave").onclick = ()=>{
   if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
   const data = {name, sku:document.getElementById("pmSku").value.trim(), catId:cat.id,
     emoji:document.getElementById("pmEmoji").value.trim()||"📦",
-    price:parseFloat(document.getElementById("pmPrice").value)||0, cost:parseFloat(document.getElementById("pmCost").value)||0,
-    stock:parseInt(document.getElementById("pmStock").value)||0, unit:document.getElementById("pmUnit").value.trim()||"pcs",
+    price:Math.max(0, parseFloat(document.getElementById("pmPrice").value)||0), cost:Math.max(0, parseFloat(document.getElementById("pmCost").value)||0),
+    stock:Math.max(0, parseInt(document.getElementById("pmStock").value)||0), unit:document.getElementById("pmUnit").value.trim()||"pcs",
     noStock:document.getElementById("pmNoStock").checked, tiers:pmTiersClean(), img:pmPhotoData||""};
   let barcode = document.getElementById("pmBarcode").value.trim();
   if(!data.sku || !barcode){
@@ -3416,7 +3677,7 @@ document.getElementById("pmSave").onclick = ()=>{
 };
 document.getElementById("smSave").onclick = ()=>{
   const p = prodById(document.getElementById("smId").value); if(!p) return;
-  const qty = parseInt(document.getElementById("smQty").value)||0;
+  const qty = Math.max(0, parseInt(document.getElementById("smQty").value)||0);
   const type = document.getElementById("smType").value;
   if(type==="in") p.stock += qty; else p.stock = qty;
   DB.stockMoves.unshift({id:uid(), ts:Date.now(), productId:p.id, type, qty, note:document.getElementById("smNote").value.trim()});
@@ -3468,7 +3729,7 @@ document.getElementById("txList").addEventListener("click", async e=>{
   const tx = DB.transactions.find(t=>t.id===v.dataset.void); if(!tx) return;
   if(!await dlgConfirm("Batalkan transaksi ini?", "Ya")) return;
   tx.voided = true;
-  tx.items.forEach(it=>{ const p=prodById(it.productId); if(p && !p.noStock) p.stock += it.qty; });
+  tx.items.forEach(it=>{ const p=prodById(it.productId); if(!p) return; const ns = it.noStock !== undefined ? it.noStock : p.noStock; if(!ns) p.stock += it.qty; });
   save(); renderAll();
 });
 
@@ -4097,7 +4358,8 @@ document.getElementById("resetAll").onclick = async ()=>{
     }
   }
   DB.transactions = []; DB.held = []; DB.stockMoves = []; DB.products = []; DB.categories = []; DB.customers = []; DB.suppliers = []; DB.purchases = []; DB.expenses = []; cart = [];
-  try{ localStorage.setItem(LS_KEY + ":wiped", "1"); }catch(e){}
+  DB.settings.epoch = (DB.settings.epoch || 0) + 1;
+  setWiped();
   save(); pushNow(); renderAll();
   if(currentUser && fbProdCol) subscribeProds();
   dlgAlert("Selesai — toko mulai dari nol.");
@@ -4186,6 +4448,31 @@ restoreFileEl.addEventListener("change", async ()=>{
   else { if(!await dlgConfirm("Ganti semua data toko dengan cadangan ini? " + info, "Pulihkan")) return; }
   const keep = {};
   ["planUntil","createdAt","subRequest","ownerEmail"].forEach(k=>{ if(DB.settings && DB.settings[k] !== undefined) keep[k] = DB.settings[k]; });
+  const prevEpoch = Math.max((DB.settings && DB.settings.epoch) || 0, (d.settings && d.settings.epoch) || 0);
+  /* Produk server yang TIDAK ada di cadangan harus dihapus dari daftar
+     server (pola reset -38), kalau tidak produk itu bangkit lagi saat
+     login berikutnya. Penyesuaian server dilakukan SEBELUM data lokal
+     diganti: bila gagal, pemulihan batal dan data sekarang tetap utuh.
+     prodBase diisi keadaan server untuk produk yang dipertahankan
+     agar pushProds hanya menulis selisihnya. */
+  let newProdBase = {};
+  if(fbProdCol && prodsReady){
+    try{
+      const snapR = await fbProdCol.get();
+      const keepIds = {};
+      (d.products || []).forEach(p=>{ keepIds[String(p.id)] = 1; });
+      const dels = snapR.docs.filter(dc=>!keepIds[dc.id]);
+      for(let i=0;i<dels.length;i+=400){
+        const b = fbDb.batch();
+        dels.slice(i, i+400).forEach(dc=>b.delete(dc.ref));
+        await b.commit();
+      }
+      snapR.docs.forEach(dc=>{ if(keepIds[dc.id]) newProdBase[dc.id] = prodJson(dc.data()); });
+    }catch(e){
+      dlgAlert("Pulihkan dibatalkan — gagal menyesuaikan produk di server. Periksa internet lalu coba lagi.");
+      return;
+    }
+  }
   DB = d;
   if(!Array.isArray(DB.categories)) DB.categories = [];
   if(!Array.isArray(DB.held)) DB.held = [];
@@ -4194,33 +4481,12 @@ restoreFileEl.addEventListener("change", async ()=>{
   if(!Array.isArray(DB.suppliers)) DB.suppliers = [];
   if(!Array.isArray(DB.purchases)) DB.purchases = [];
   if(!Array.isArray(DB.expenses)) DB.expenses = [];
+  if(!DB.tombs || typeof DB.tombs !== "object" || Array.isArray(DB.tombs)) DB.tombs = {};
   DB.settings = Object.assign({}, DB.settings, keep, {splitV: 1});
+  DB.settings.epoch = prevEpoch + 1;
   cart = [];
-  /* Produk server yang TIDAK ada di cadangan harus dihapus dari daftar
-     server (pola reset -38), kalau tidak produk itu bangkit lagi saat
-     login berikutnya. prodBase diisi keadaan server untuk produk yang
-     dipertahankan agar pushProds hanya menulis selisihnya. */
-  if(fbProdCol && prodsReady){
-    try{
-      const snapR = await fbProdCol.get();
-      const keepIds = {};
-      DB.products.forEach(p=>{ keepIds[String(p.id)] = 1; });
-      const dels = snapR.docs.filter(dc=>!keepIds[dc.id]);
-      for(let i=0;i<dels.length;i+=400){
-        const b = fbDb.batch();
-        dels.slice(i, i+400).forEach(dc=>b.delete(dc.ref));
-        await b.commit();
-      }
-      prodBase = {};
-      snapR.docs.forEach(dc=>{ if(keepIds[dc.id]) prodBase[dc.id] = prodJson(dc.data()); });
-    }catch(e){
-      dlgAlert("Pulihkan dibatalkan — gagal menyesuaikan produk di server. Periksa internet lalu coba lagi.");
-      return;
-    }
-  } else {
-    prodBase = {};
-  }
-  try{ localStorage.setItem(LS_KEY + ":wiped", "1"); }catch(e){}
+  prodBase = newProdBase;
+  setWiped();
   save(); pushNow(); renderAll(); syncSettingsForm();
   dlgAlert("Cadangan dipulihkan. " + info);
 });
@@ -4327,7 +4593,7 @@ document.getElementById("xpSave").onclick = ()=>{
   if(!Array.isArray(DB.expenses)) DB.expenses = [];
   const idv = document.getElementById("xpId").value;
   if(idv){ const e = DB.expenses.find(x=>String(x.id)===idv); if(e) Object.assign(e, data); }
-  else DB.expenses.push(Object.assign({id: Date.now()}, data));
+  else DB.expenses.push(Object.assign({id: uid()}, data));
   save(); closeModals(); renderPengeluaran(); renderLaporan();
 };
 document.getElementById("xpList").addEventListener("click", e=>{
@@ -4354,21 +4620,34 @@ async function doLogout(){
   let unsynced = localDirty;
   try{ if(localStorage.getItem(LS_KEY + ":offlineDirty") === "1") unsynced = true; }catch(e){}
   if(unsynced && fbDoc && tenantReady){
+    let waited = 0;
+    while(pushInFlight && waited < 3000){ await new Promise(r=>setTimeout(r, 150)); waited += 150; }
     setSync("Menyimpan...");
     try{ await Promise.race([pushNow(), new Promise(r=>setTimeout(r, 8000))]); }catch(e){}
     unsynced = localDirty;
     try{ if(localStorage.getItem(LS_KEY + ":offlineDirty") === "1") unsynced = true; }catch(e){}
   }
   if(unsynced){
-    if(!fbDoc){
-      if(await dlgConfirm("Masih ada data yang belum tersimpan ke server dan perangkat sedang offline. Data tetap tersimpan di perangkat ini dan terkirim saat kamu masuk lagi dengan akun yang sama. Tetap keluar?", "Tetap Keluar")){
+    if(!fbDoc || docGone){
+      const goneMsg = docGone
+        ? "Dokumen toko tidak ditemukan di server, jadi data di perangkat ini tidak bisa terkirim. Data tetap tersimpan di perangkat ini. Tetap keluar?"
+        : "Masih ada data yang belum tersimpan ke server dan perangkat sedang offline. Data tetap tersimpan di perangkat ini dan terkirim saat kamu masuk lagi dengan akun yang sama. Tetap keluar?";
+      if(await dlgConfirm(goneMsg, "Tetap Keluar")){
         try{ await firebase.auth().signOut(); }catch(e){}
         try{ localStorage.removeItem(LS_KEY + ":lastUser"); }catch(e){}
         location.reload();
       }
       return;
     }
-    dlgAlert("Masih ada data yang belum tersimpan ke server. Periksa koneksi internet, tunggu status sinkron \"Real-time aktif\", lalu coba keluar lagi.");
+    await dlgAlert("Masih ada data yang belum tersimpan ke server. Periksa koneksi internet, tunggu status sinkron \"Real-time aktif\", lalu coba keluar lagi.");
+    /* Katup pengaman: bila pengiriman gagal terus (bukan sekadar
+       koneksi lambat), pengguna tidak boleh terperangkap di dalam
+       aplikasi — tawarkan keluar paksa dengan data tetap di perangkat. */
+    if(await dlgConfirm("Sudah dicoba berulang kali tapi tetap gagal terkirim? Kamu bisa tetap keluar — data tetap tersimpan di perangkat ini dan terkirim saat kamu masuk lagi dengan akun yang sama.", "Tetap Keluar")){
+      try{ await firebase.auth().signOut(); }catch(e){}
+      try{ localStorage.removeItem(LS_KEY + ":lastUser"); }catch(e){}
+      location.reload();
+    }
     return;
   }
   try{ await firebase.auth().signOut(); }catch(e){}
@@ -4631,7 +4910,14 @@ async function deleteAccountFlow(){
           ps.docs.slice(i, i+400).forEach(d=>b.delete(d.ref));
           await b.commit();
         }
-      }catch(e){}
+      }catch(e){
+        /* Gagal menghapus produk di server = batalkan seluruh
+           penghapusan; jangan tinggalkan produk yatim tanpa dokumen
+           utama dan akun yang tetap aktif. */
+        subscribeProds();
+        await dlgAlert("Gagal menghapus data produk di server — penghapusan akun dibatalkan. Coba lagi saat koneksi stabil.");
+        return;
+      }
       fbProdCol = null; prodsReady = false; prodBase = {};
     }
     if(fbDoc){
@@ -4639,7 +4925,7 @@ async function deleteAccountFlow(){
       await fbDoc.delete(); fbDoc = null;
     }
     await user.delete();
-    try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY + ":lastUser"); localStorage.removeItem(LS_KEY + ":offlineDirty"); localStorage.removeItem(LS_KEY + ":wiped"); if(user && user.uid){ localStorage.removeItem(LS_KEY + ":db:" + user.uid); localStorage.removeItem(LS_KEY + ":synced:" + user.uid); } localStorage.removeItem(LS_KEY + ":owner"); }catch(e){}
+    try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY + ":lastUser"); localStorage.removeItem(LS_KEY + ":offlineDirty"); localStorage.removeItem(LS_KEY + ":wiped"); localStorage.removeItem(LS_KEY + ":slim"); localStorage.removeItem(ROLE_KEY); if(user && user.uid){ localStorage.removeItem(LS_KEY + ":db:" + user.uid); localStorage.removeItem(LS_KEY + ":synced:" + user.uid); localStorage.removeItem(LS_KEY + ":wiped:" + user.uid); localStorage.removeItem(LS_KEY + ":setbase:" + user.uid); } localStorage.removeItem(LS_KEY + ":owner"); }catch(e){}
     await dlgAlert("Akun dan data toko sudah dihapus.");
     location.reload();
   }catch(e){
@@ -4959,7 +5245,7 @@ async function loadAdmin(){
         <b>${esc(r.shop)}</b><div class="small muted">${esc(r.email)}</div>
         <div style="margin:6px 0">${esc(r.req.plan)} · ${rp(r.req.price)}${r.req.voucher ? ' · <span style="color:var(--green); font-weight:700">Voucher ' + esc(r.req.voucher) + "</span>" : ""}</div>
         <div class="row">
-          <button class="btn primary block" data-adm="approve" data-uid="${r.uid}" data-days="${r.req.days}">Setujui</button>
+          <button class="btn primary block" data-adm="approve" data-uid="${r.uid}" data-days="${parseInt(r.req.days, 10) || 0}">Setujui</button>
           <button class="btn block" data-adm="reject" data-uid="${r.uid}">Tolak</button>
         </div>
       </div>`).join("") : '<p class="small muted">Tidak ada permintaan.</p>';
