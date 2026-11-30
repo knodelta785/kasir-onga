@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-41";
+var APP_BUILD = "20261130-42";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -692,11 +692,14 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 #cartBar{position:fixed; left:12px; right:12px; bottom:12px; z-index:60; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; border:none; border-radius:999px; padding:14px 20px; font:inherit; font-weight:800; font-size:15.5px; display:none; align-items:center; justify-content:space-between; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer}
 #cartBar.show{display:flex}
 #cartClose{display:none}
+.grabpill{display:none}
 /* keranjang jadi lembar geser di HP */
 @media(max-width:1023px){
   .kasir-layout .cartcard{position:fixed; left:0; right:0; bottom:0; top:10px; max-height:none; overflow-y:auto; z-index:70; border-radius:20px 20px 0 0; transform:translateY(105%); transition:transform .3s; margin:0}
   .kasir-layout .cartcard.open{transform:none}
   #cartClose{display:inline-flex}
+  .carthead{position:sticky; top:-16px; margin:-16px -16px 10px; padding:8px 16px 10px; background:var(--surface); z-index:4; border-radius:20px 20px 0 0; box-shadow:0 1px 0 var(--border); touch-action:none; cursor:grab}
+  .grabpill{display:block; width:44px; height:5px; border-radius:99px; background:var(--border); margin:0 auto 8px}
   main{padding-bottom:86px}
 }
 @media(min-width:1024px){ #cartBar{display:none!important} }
@@ -853,7 +856,10 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
         <div class="prodlist" id="prodGrid"></div>
       </div>
       <div class="card cartcard" id="cartCard">
-        <h2 style="margin-top:0">Keranjang <button class="btn sm" id="cartClose" style="float:right">✕ Tutup</button></h2>
+        <div class="carthead" id="cartHead">
+          <div class="grabpill"></div>
+          <h2 style="margin:0">Keranjang <button class="btn sm" id="cartClose" style="float:right">✕ Tutup</button></h2>
+        </div>
         <div class="cart-items" id="cartItems"></div>
         <div style="margin-top:12px">
           <div class="totrow"><span>Subtotal</span><span id="ctSubtotal">Rp0</span></div>
@@ -2207,6 +2213,34 @@ function cartSheet(open){ document.getElementById("cartCard").classList.toggle("
 document.getElementById("cartBar").addEventListener("click", ()=>cartSheet(true));
 document.getElementById("cartClose").addEventListener("click", ()=>cartSheet(false));
 document.getElementById("cartBackdrop").addEventListener("click", ()=>cartSheet(false));
+/* seret kepala lembar keranjang ke bawah untuk menutup (khusus tampilan HP) */
+(function(){
+  const card = document.getElementById("cartCard"), head = document.getElementById("cartHead");
+  if(!card || !head) return;
+  let startY = 0, dy = 0, dragging = false;
+  head.addEventListener("pointerdown", e=>{
+    if(!card.classList.contains("open")) return;
+    if(!window.matchMedia("(max-width:1023px)").matches) return;
+    if(e.target.closest("#cartClose")) return;
+    dragging = true; dy = 0; startY = e.clientY;
+    try{ head.setPointerCapture(e.pointerId); }catch(err){}
+    card.style.transition = "none";
+  });
+  head.addEventListener("pointermove", e=>{
+    if(!dragging) return;
+    dy = Math.max(0, e.clientY - startY);
+    card.style.transform = "translateY(" + dy + "px)";
+  });
+  const end = ()=>{
+    if(!dragging) return;
+    dragging = false;
+    card.style.transition = "";
+    if(dy > 90){ cartSheet(false); requestAnimationFrame(()=>{ card.style.transform = ""; }); }
+    else card.style.transform = "";
+  };
+  head.addEventListener("pointerup", end);
+  head.addEventListener("pointercancel", end);
+})();
 document.getElementById("tabs").addEventListener("click", e=>{
   const b = e.target.closest("button[data-page]"); if(!b) return;
   if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(b.dataset.page)) return;
