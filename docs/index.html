@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-51";
+var APP_BUILD = "20261130-52";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -840,7 +840,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
     </div>
     <div class="home-cards" id="homeCards"></div>
     <div class="home-grid">
-      <button class="home-tile" data-goto="kasir"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg></span>Transaksi</button>
+      <button class="home-tile" data-goto="kasir" data-hold="1"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>Simpan Dulu</button>
       <button class="home-tile" data-goto="produk"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>Barang &amp; Jasa</button>
       <button class="home-tile" data-goto="riwayat"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Riwayat</button>
       <button class="home-tile" data-goto="piutang"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>Piutang</button>
@@ -2602,6 +2602,7 @@ document.getElementById("hcSave").addEventListener("click", ()=>{
 document.querySelectorAll(".home-tile").forEach(t=>t.addEventListener("click", ()=>{
   if(roleMode === "kasir" && ["riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","pengeluaran"].includes(t.dataset.goto)) return;
   gotoPage(t.dataset.goto);
+  if(t.dataset.hold) document.getElementById("holdListBtn").click();
 }));
 function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); }
 document.getElementById("cartBar").addEventListener("click", ()=>cartSheet(true));
