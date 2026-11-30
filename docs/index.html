@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-59";
+var APP_BUILD = "20261130-60";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -251,7 +251,7 @@ body{-webkit-font-smoothing:antialiased}
 h2{font-size:20px; font-weight:800; letter-spacing:-.2px; margin:2px 0 14px}
 
 /* Header: ramping, gradasi mengikuti aksen */
-header.topbar{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 74%, #0b1220)); padding:10px 16px; min-height:56px; gap:8px; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent)}
+header.topbar{background:linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 74%, #0b1220)); padding:10px 16px; min-height:56px; gap:8px; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent)}
 header.topbar .brand{font-size:18px; font-weight:800; letter-spacing:.1px}
 header.topbar .iconbtn{width:37px; height:37px; border-radius:12px; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:17px; flex:none}
 header.topbar .iconbtn:active{transform:scale(.94)}
@@ -651,7 +651,7 @@ body[data-role="kasir"] .verifybar{display:none!important}
 .dlg .row{margin-top:18px}
 
 /* ============ REDESAIN GAYA KASIR PINTAR (Nov 2026) ============ */
-header.topbar{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 84%, #0a1030)); color:#fff; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent)}
+header.topbar{background:linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 84%, #0a1030)); color:#fff; box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent)}
 .brandeyebrow{color:rgba(255,255,255,.75)}
 #menuBtn{flex:none; width:44px; height:44px; border:none; background:rgba(255,255,255,.16); border-radius:12px; font-size:20px; cursor:pointer; color:#fff}
 .headsearch input{border-radius:999px}
@@ -2563,8 +2563,10 @@ function applyTheme(){
   const sw = document.getElementById("amSwitch");
   if(sw) sw.classList.toggle("on", DB.settings.theme==="dark");
   renderAvatar();
-  document.documentElement.style.setProperty("--accent", DB.settings.accent);
-  document.documentElement.style.setProperty("--accent-dark", DB.settings.accent);
+  if(DB.settings.accent){
+    document.documentElement.style.setProperty("--accent", DB.settings.accent);
+    document.documentElement.style.setProperty("--accent-dark", DB.settings.accent);
+  }
   document.getElementById("shopNameTop").textContent = DB.settings.shopName;
 }
 function toggleTheme(){ DB.settings.theme = DB.settings.theme==="dark" ? "light" : "dark"; save(); applyTheme(); syncSettingsForm(); }
