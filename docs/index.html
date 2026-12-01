@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261130-61";
+var APP_BUILD = "20261201-62";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -71,6 +71,8 @@ h2{margin:4px 0 12px; font-size:19px}
 .badge{display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; background:var(--surface2); border:1px solid var(--border)}
 .badge.warn{background:#fef3c7; color:#92400e; border-color:#fde68a}
 html[data-theme="dark"] .badge.warn{background:#451a03; color:#fcd34d; border-color:#92400e}
+.badge.ok{background:#dcfce7; color:#166534; border-color:#bbf7d0}
+html[data-theme="dark"] .badge.ok{background:#052e16; color:#4ade80; border-color:#166534}
 table{width:100%; border-collapse:collapse; font-size:14px}
 th,td{padding:8px 6px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top}
 th{color:var(--muted); font-weight:600; font-size:13px}
@@ -885,7 +887,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
         </div>
         <label>Pelanggan</label>
         <button class="btn block" id="custBtn" style="margin-bottom:10px">👤 Umum (tanpa nama)</button>
-        <label>Metode pembayaran</label>
+        <label id="payAnchor" style="scroll-margin-top:8px">Metode pembayaran</label>
         <div class="paygrid" id="payMethods">
           <button data-pay="Tunai" class="active"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg> Tunai</button>
           <button data-pay="QRIS"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg> QRIS</button>
@@ -2616,7 +2618,27 @@ document.querySelectorAll(".home-tile").forEach(t=>t.addEventListener("click", (
   gotoPage(t.dataset.goto);
   if(t.dataset.hold) document.getElementById("holdListBtn").click();
 }));
-function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); if(open) backRearmNow(); }
+function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); if(open){ backRearmNow(); paySeen = false; requestAnimationFrame(updPayBtn); } }
+let paySeen = false; // bagian pembayaran sudah terlihat atau diutak-atik pada sesi lembar ini
+function payTarget(){ return payMethod === "Tunai" ? (document.getElementById("cashChips") || document.getElementById("cashBox")) : document.getElementById("payMethods"); }
+function updPayBtn(){
+  const card = document.getElementById("cartCard"), btn = document.getElementById("payBtn"), t = payTarget();
+  if(!card || !btn || !t) return;
+  if(!card.classList.contains("open")){ btn.textContent = "BAYAR"; return; }
+  {
+    const cr = card.getBoundingClientRect(), tr = t.getBoundingClientRect(), foot = document.querySelector(".payfoot");
+    const fh = foot ? foot.getBoundingClientRect().height : 120;
+    if(tr.top < cr.bottom - fh - 4 && tr.bottom > cr.top) paySeen = true;
+  }
+  btn.textContent = paySeen ? "BAYAR" : "Lanjut Bayar ▼";
+}
+function scrollToPay(){
+  const card = document.getElementById("cartCard"), a = document.getElementById("payAnchor");
+  const cr = card.getBoundingClientRect(), ar = a.getBoundingClientRect();
+  card.scrollTo({top: Math.max(0, card.scrollTop + (ar.top - cr.top) - 10), behavior: "smooth"});
+}
+document.getElementById("cartCard").addEventListener("scroll", updPayBtn, {passive:true});
+["payMethods","cashBox","debtBox"].forEach(id=>{ const el = document.getElementById(id); if(el){ el.addEventListener("click", ()=>{ paySeen = true; updPayBtn(); }); el.addEventListener("input", ()=>{ paySeen = true; updPayBtn(); }); } });
 document.getElementById("cartBar").addEventListener("click", ()=>cartSheet(true));
 document.getElementById("cartClose").addEventListener("click", ()=>cartSheet(false));
 document.getElementById("cartBackdrop").addEventListener("click", ()=>cartSheet(false));
@@ -2847,7 +2869,7 @@ let cartCust = null; // pelanggan terpilih di keranjang {id, name}
 let cartFromVoid = null; // id transaksi batal yang sedang dilanjutkan (hasilnya berlabel DIEDIT)
 
 function renderKasir(){
-  if(!cart.length) cartFromVoid = null;
+  if(!cart.length){ cartFromVoid = null; paySeen = false; }
   // chips kategori: Terlaris + kategori (tanpa "Semua"; membungkus ke baris berikutnya)
   const chips = [{id:"terlaris", name:"Terlaris"}, ...DB.categories];
   setHTML(document.getElementById("catChips"), chips.map(c=>
@@ -2930,6 +2952,7 @@ function calcCart(){
   document.getElementById("cartBar").classList.toggle("show", nItems>0 && document.body.dataset.page==="kasir");
   document.getElementById("cartBarInfo").textContent = nItems + " Item • " + rp(total);
   if(cashPas && cash !== total){ cashPas = false; cashBadge(); }
+  updPayBtn();
   return {subtotal, disc, total};
 }
 document.getElementById("prodGrid").addEventListener("click", e=>{
@@ -3078,6 +3101,7 @@ document.getElementById("holdList").addEventListener("click", async e=>{
 });
 document.getElementById("payBtn").onclick = ()=>{
   if(!cart.length){ dlgAlert("Keranjang masih kosong."); return; }
+  if(!paySeen && document.getElementById("cartCard").classList.contains("open")){ scrollToPay(); return; }
   const {subtotal, disc, total} = calcCart();
   let cash, change = 0;
   if(payMethod==="Tunai"){
@@ -3916,11 +3940,11 @@ function renderRiwayat(){
         ${tx.custName?`<span class="badge">${esc(tx.custName)}</span>`:""}
         ${!tx.voided && txDebt(tx)>0?`<span class="badge warn">Sisa piutang ${rp(txDebt(tx))}</span>`:""}
         ${!tx.voided && tx.pay==="Piutang" && txDebt(tx)===0?`<span class="badge">Lunas</span>`:""}
-        ${tx.voided?`<span class="badge warn">DIBATALKAN</span>`:""}
+        ${!tx.voided?`<span class="badge ok">BERHASIL</span>`:`<span class="badge warn">DIBATALKAN</span>`}
         ${tx.edited?`<span class="badge">DIEDIT</span>`:""}
         <span class="spacer"></span>
         <b>${rp(tx.total)}</b>
-        ${tx.voided?`<button class="btn sm" data-resume-tx="${tx.id}">✏️ Lanjutkan</button>`:`<button class="btn sm red" data-void="${tx.id}">Void</button>`}
+        ${tx.voided?`<button class="btn sm" data-resume-tx="${tx.id}">✏️ Lanjutkan</button>`:`<button class="btn sm red" data-void="${tx.id}">Batalkan</button>`}
       </div>
       <div class="small muted" style="margin-top:6px">${tx.items.map(it=>`${esc(it.name)} ×${it.qty}`).join(" • ")}</div>
     </div>`).join("") : `<div class="empty card">Belum ada transaksi.</div>`;
