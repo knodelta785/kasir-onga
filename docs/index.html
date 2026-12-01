@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-62";
+var APP_BUILD = "20261201-63";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -699,7 +699,7 @@ nav.tabs .dfoot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--b
 /* CTA Transaksi Beranda: bilah besar di zona jempol (di atas menu bawah di HP,
    mengambang di tengah bawah di desktop). Hanya tampil di halaman Beranda
    (body[data-page] diatur gotoPage) dan tidak pernah di Mode Kasir. */
-#homeStart{transform:translateZ(0); position:fixed; left:16px; right:16px; bottom:84px; z-index:55; height:54px; border:none; border-radius:16px; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color:#fff; font:inherit; font-weight:800; font-size:16.5px; box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 45%, transparent); cursor:pointer; display:none}
+#homeStart{transform:translateZ(0); position:fixed; left:16px; right:16px; bottom:84px; z-index:55; height:54px; border:none; border-radius:16px; background:linear-gradient(135deg, #f97316, #ea580c); color:#fff; font:inherit; font-weight:800; font-size:16.5px; box-shadow:0 12px 28px rgba(234, 88, 12, .45); cursor:pointer; display:none}
 body[data-page="beranda"] #homeStart{display:block}
 body[data-role="kasir"] #homeStart{display:none!important}
 @media(min-width:1024px){ #homeStart{left:50%; right:auto; transform:translateX(-50%); width:560px; max-width:92vw; bottom:24px} body[data-page="beranda"] main{padding-bottom:96px} }
@@ -1459,8 +1459,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
     <div class="grid" style="margin-top:14px">
       <button class="btn primary block" id="printReceiptBtn">🖨 Cetak Struk</button>
       <button class="btn green block" id="waReceiptBtn">💬 Kirim via WhatsApp</button>
-      <button class="btn block" id="jpgReceiptBtn">📷 Bagikan JPG</button>
-      <button class="btn block" data-close>Tutup</button>
+      <button class="btn block" id="receiptCloseBtn">Tutup</button>
     </div>
   </div>
 </div>
@@ -3165,15 +3164,19 @@ function showReceipt(tx){
     <hr><div class="c">${esc(s.receiptFooter)}</div>`;
   openModal("receiptModal");
 }
+function finishReceipt(){ closeModals(); cartSheet(false); gotoPage("beranda"); }
 document.getElementById("printReceiptBtn").onclick = ()=>{
   if(window.OngaAndroid && window.OngaAndroid.print){ window.OngaAndroid.print(); }
   else window.print();
+  const txAtPrint = lastTx; // jeda agar cetakan sempat diambil dari struk yang masih tampil
+  setTimeout(()=>{ if(lastTx === txAtPrint && document.getElementById("receiptModal").classList.contains("open")) finishReceipt(); }, 1200);
 };
 document.getElementById("waReceiptBtn").onclick = ()=>{
   if(!lastTx) return;
-  window.open("https://wa.me/?text=" + encodeURIComponent(receiptText(lastTx)), "_blank");
+  shareReceiptJpg(lastTx);
+  finishReceipt();
 };
-document.getElementById("jpgReceiptBtn").onclick = ()=>{ if(lastTx) shareReceiptJpg(lastTx); };
+document.getElementById("receiptCloseBtn").onclick = finishReceipt;
 let jpgObjUrl = "";
 function showJpgPreview(blob, name){
   if(jpgObjUrl) URL.revokeObjectURL(jpgObjUrl);
