@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-69";
+var APP_BUILD = "20261201-70";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -206,6 +206,16 @@ html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bot
   body *{visibility:hidden}
   #receiptPrint, #receiptPrint *{visibility:visible}
   #receiptPrint{position:absolute; inset:0 auto auto 0}
+}
+/* Cetak struk (build -70): saat mencetak, #receiptPrint dipindah ke level body
+   (prepReceiptPrint) agar dokumen cetak hanya berisi struk — tanpa ini modal
+   position:fixed membuat struk tercetak berulang di semua halaman. */
+@media print{
+  body.printing > *:not(#receiptPrint){display:none !important}
+  body.printing #receiptPrint{position:static !important}
+}
+@media screen{
+  body.printing #receiptPrint{display:none}
 }
 
 /* ===== Tampilan HP: semua muat selebar layar, gulir ke bawah saja ===== */
@@ -3223,11 +3233,30 @@ function showReceipt(tx){
   openModal("receiptModal");
 }
 function finishReceipt(){ closeModals(); cartSheet(false); gotoPage("beranda"); }
+let rpHome = null;
+function prepReceiptPrint(){
+  const rp = document.getElementById("receiptPrint");
+  if(!rp || rp.parentNode === document.body) return;
+  if(!rpHome) rpHome = { parent: rp.parentNode, next: rp.nextSibling };
+  document.body.appendChild(rp);
+  document.body.classList.add("printing");
+}
+function unprepReceiptPrint(){
+  const rp = document.getElementById("receiptPrint");
+  document.body.classList.remove("printing");
+  if(rp && rpHome && rp.parentNode === document.body){
+    if(rpHome.next && rpHome.next.parentNode === rpHome.parent) rpHome.parent.insertBefore(rp, rpHome.next);
+    else rpHome.parent.appendChild(rp);
+  }
+}
+window.addEventListener("afterprint", unprepReceiptPrint);
 document.getElementById("printReceiptBtn").onclick = ()=>{
+  prepReceiptPrint();
   if(window.OngaAndroid && window.OngaAndroid.print){ window.OngaAndroid.print(); }
   else window.print();
   const txAtPrint = lastTx; // jeda agar cetakan sempat diambil dari struk yang masih tampil
   setTimeout(()=>{ if(lastTx === txAtPrint && document.getElementById("receiptModal").classList.contains("open")) finishReceipt(); }, 1200);
+  setTimeout(unprepReceiptPrint, 4000); // jaring pengaman bila afterprint tidak terpicu (WebView Android)
 };
 document.getElementById("waReceiptBtn").onclick = ()=>{
   if(!lastTx) return;
@@ -3299,6 +3328,9 @@ function shareReceiptJpg(tx){
       const jamCap = dtCap.toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit"}).replace(":", ".");
       const tglCap = dtCap.toLocaleDateString("id-ID", {day:"numeric", month:"long", year:"numeric"});
       const caption = "Struk Belanja di " + s.shopName + " pukul " + jamCap + ", " + tglCap + "\n\nBy Aplikasi Kasir Onga";
+      if(window.OngaAndroid && window.OngaAndroid.shareWhatsApp){
+        try{ window.OngaAndroid.shareWhatsApp(cv.toDataURL("image/jpeg", 0.92), name, caption); return; }catch(e){}
+      }
       if(window.OngaAndroid && window.OngaAndroid.shareImageText){
         try{ window.OngaAndroid.shareImageText(cv.toDataURL("image/jpeg", 0.92), name, caption); return; }catch(e){}
       }

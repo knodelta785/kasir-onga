@@ -74,16 +74,23 @@ class MainActivity : AppCompatActivity() {
         /** Dipanggil dari JavaScript: window.OngaAndroid.shareImage(dataUrlJpeg, namaFile) */
         @JavascriptInterface
         fun shareImage(base64: String, fileName: String) {
-            shareImageInternal(base64, fileName, null)
+            shareImageInternal(base64, fileName, null, null)
         }
 
         /** Sama seperti shareImage, dengan teks pendamping (keterangan) yang ikut terkirim, mis. sebagai caption WhatsApp. */
         @JavascriptInterface
         fun shareImageText(base64: String, fileName: String, text: String) {
-            shareImageInternal(base64, fileName, text)
+            shareImageInternal(base64, fileName, text, null)
         }
 
-        private fun shareImageInternal(base64: String, fileName: String, text: String?) {
+        /** Kirim gambar + teks langsung ke WhatsApp (tanpa pemilih aplikasi) agar teks
+         *  benar-benar menjadi caption; bila WhatsApp tidak ada, jatuh ke pemilih biasa. */
+        @JavascriptInterface
+        fun shareWhatsApp(base64: String, fileName: String, text: String) {
+            shareImageInternal(base64, fileName, text, "com.whatsapp")
+        }
+
+        private fun shareImageInternal(base64: String, fileName: String, text: String?, targetPackage: String?) {
             val activity = context as? Activity ?: return
             activity.runOnUiThread {
                 try {
@@ -96,7 +103,19 @@ class MainActivity : AppCompatActivity() {
                         type = "image/jpeg"
                         putExtra(Intent.EXTRA_STREAM, uri)
                         if (!text.isNullOrEmpty()) putExtra(Intent.EXTRA_TEXT, text)
+                        clipData = android.content.ClipData.newRawUri("struk", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    if (targetPackage != null) {
+                        try {
+                            @Suppress("DEPRECATION")
+                            activity.packageManager.getPackageInfo(targetPackage, 0)
+                            intent.setPackage(targetPackage)
+                            activity.startActivity(intent)
+                            return@runOnUiThread
+                        } catch (e: Exception) {
+                            intent.setPackage(null)
+                        }
                     }
                     activity.startActivity(Intent.createChooser(intent, "Bagikan struk"))
                 } catch (e: Exception) { }
