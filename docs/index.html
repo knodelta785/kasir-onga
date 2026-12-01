@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-66";
+var APP_BUILD = "20261201-67";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -780,6 +780,11 @@ body[data-role="kasir"] #homeStart{display:none!important}
 html[data-theme="dark"] #txList [data-void]{color:#f87171}
 #cartBar{box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent)}
 #homeStart{box-shadow:0 8px 20px rgba(234, 88, 12, .38)}
+/* ===== Poles audit sesi 2 (build -67): sel kosong peta jam lebih terlihat, nilai potensi kartu Prioritas jadi baris sendiri, kartu Insight Pemilik menyatu palet kartu standar ===== */
+.heat .hc{background:color-mix(in srgb, var(--text) 9%, var(--surface))}
+.prio-pot{font-weight:700; color:#ea580c; margin-top:1px}
+html[data-theme="dark"] .prio-pot{color:#fb923c}
+.card.insight{background:var(--surface); border:1px solid var(--border)}
 .seg{height:30px; border-radius:15px; color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; min-width:30px; overflow:hidden; white-space:nowrap}
 .segleg{margin-top:10px; display:flex; flex-direction:column; gap:7px}
 .segleg .sl{display:flex; align-items:center; gap:8px; font-size:12.5px}
@@ -4774,7 +4779,7 @@ function renderInsight(){
   <div class="statgrid" style="margin-top:12px">
     ${[["Omzet", rp(A.rev)], ["Laba", rp(A.profit)], ["Transaksi", A.n], ["Rata-rata Belanja", rp(Math.round(A.aov))]].map(([l,v]) => `<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("")}
   </div>
-  ${prio.length ? `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Prioritas Minggu Ini</h3>${prio.map((c,i) => `<div class="prio" style="margin-top:10px"><span class="n">${i + 1}</span><div><b>${c.title}</b> — potensi ${rp(c.impact)}<div class="muted">${c.adv}</div></div></div>`).join("")}</div>` : ""}
+  ${prio.length ? `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Prioritas Minggu Ini</h3>${prio.map((c,i) => `<div class="prio" style="margin-top:10px"><span class="n">${i + 1}</span><div><b>${c.title}</b><div class="prio-pot">Potensi ${rp(c.impact)}</div><div class="muted">${c.adv}</div></div></div>`).join("")}</div>` : ""}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); margin-top:12px">
     <div class="card"><h3 style="margin-top:0">Tren Omzet — ${label}</h3>${trendHTML}</div>
     <div class="card"><h3 style="margin-top:0">Penjualan per Kategori</h3>${catHTML}</div>
