@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-65";
+var APP_BUILD = "20261201-66";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -3273,12 +3273,19 @@ function shareReceiptJpg(tx){
     cv.toBlob(blob=>{
       if(!blob){ dlgAlert("Gagal membuat gambar struk."); return; }
       const name = "struk-" + new Date(tx.ts).toISOString().slice(0, 10) + ".jpg";
+      const dtCap = new Date(tx.ts);
+      const jamCap = dtCap.toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit"}).replace(":", ".");
+      const tglCap = dtCap.toLocaleDateString("id-ID", {day:"numeric", month:"long", year:"numeric"});
+      const caption = "Struk Belanja di " + s.shopName + " pukul " + jamCap + ", " + tglCap + "\n\nBy Aplikasi Kasir Onga";
+      if(window.OngaAndroid && window.OngaAndroid.shareImageText){
+        try{ window.OngaAndroid.shareImageText(cv.toDataURL("image/jpeg", 0.92), name, caption); return; }catch(e){}
+      }
       if(window.OngaAndroid && window.OngaAndroid.shareImage){
         try{ window.OngaAndroid.shareImage(cv.toDataURL("image/jpeg", 0.92), name); return; }catch(e){}
       }
       const file = new File([blob], name, {type:"image/jpeg"});
       if(navigator.canShare && navigator.canShare({files:[file]})){
-        navigator.share({files:[file]}).catch(err=>{ if(!err || err.name !== "AbortError") showJpgPreview(blob, name); });
+        navigator.share({files:[file], text: caption}).catch(err=>{ if(!err || err.name !== "AbortError") showJpgPreview(blob, name); });
         return;
       }
       showJpgPreview(blob, name);

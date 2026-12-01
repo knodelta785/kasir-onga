@@ -74,6 +74,16 @@ class MainActivity : AppCompatActivity() {
         /** Dipanggil dari JavaScript: window.OngaAndroid.shareImage(dataUrlJpeg, namaFile) */
         @JavascriptInterface
         fun shareImage(base64: String, fileName: String) {
+            shareImageInternal(base64, fileName, null)
+        }
+
+        /** Sama seperti shareImage, dengan teks pendamping (keterangan) yang ikut terkirim, mis. sebagai caption WhatsApp. */
+        @JavascriptInterface
+        fun shareImageText(base64: String, fileName: String, text: String) {
+            shareImageInternal(base64, fileName, text)
+        }
+
+        private fun shareImageInternal(base64: String, fileName: String, text: String?) {
             val activity = context as? Activity ?: return
             activity.runOnUiThread {
                 try {
@@ -85,6 +95,7 @@ class MainActivity : AppCompatActivity() {
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = "image/jpeg"
                         putExtra(Intent.EXTRA_STREAM, uri)
+                        if (!text.isNullOrEmpty()) putExtra(Intent.EXTRA_TEXT, text)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     activity.startActivity(Intent.createChooser(intent, "Bagikan struk"))
