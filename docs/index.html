@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-63";
+var APP_BUILD = "20261201-65";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -482,7 +482,7 @@ nav.tabs button .ti svg, .home-tile .ti svg{display:block}
 #bottomNav button{flex:1; background:none; border:none; padding:7px 0 9px; font-size:11.5px; font-weight:600; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; min-height:58px; font-family:inherit}
 #bottomNav button.active{color:var(--accent); font-weight:700}
 @media(max-width:1023px){ #bottomNav{display:flex} main{padding-bottom:74px} #cartBar{bottom:78px} body[data-page="beranda"] main{padding-bottom:150px} }
-body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"] #bottomNav [data-bnav="riwayat"]{display:none}
+body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"] #bottomNav [data-bnav="riwayat"], body[data-role="kasir"] #bottomNav [data-bnav="insight"]{display:none}
 /* Terlaris grid foto */
 .prodlist.asgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
 .gtile{position:relative; border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:8px; text-align:left; cursor:pointer; color:var(--text); font:inherit; box-shadow:var(--shadow)}
@@ -627,6 +627,7 @@ body[data-role="kasir"] nav.tabs button[data-page="beranda"],
 body[data-role="kasir"] nav.tabs button[data-page="riwayat"],
 body[data-role="kasir"] nav.tabs button[data-page="laporan"],
 body[data-role="kasir"] nav.tabs button[data-page="analisa"],
+body[data-role="kasir"] nav.tabs button[data-page="insight"],
 body[data-role="kasir"] nav.tabs button[data-page="pelanggan"],
 body[data-role="kasir"] nav.tabs button[data-page="piutang"],
 body[data-role="kasir"] nav.tabs button[data-page="pengeluaran"],
@@ -757,6 +758,28 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .sstat .v{font-weight:800; font-size:15px; line-height:1.15}
 .sstat .l{font-size:11.5px; color:var(--muted); margin-top:2px}
 .segbar{display:flex; gap:4px}
+/* ===== Insight Bisnis (build -64) ===== */
+.ins-ring{width:88px; height:88px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center}
+.ins-ring b{font-size:27px; background:var(--surface); width:68px; height:68px; border-radius:50%; display:flex; align-items:center; justify-content:center}
+.ins-card{border-left:5px solid var(--border)}
+.ins-card.good{border-left-color:var(--green)}
+.ins-card.warn{border-left-color:#f59e0b}
+.ins-card.risk{border-left-color:#dc2626}
+.ins-card .adv{margin-top:4px}
+.ins-card .adv b{color:var(--accent)}
+.heat{display:grid; grid-template-columns:32px repeat(6,1fr); gap:3px; font-size:10.5px}
+.heat .hh{color:var(--muted); text-align:center; font-weight:600; padding:2px 0}
+.heat .hd{color:var(--muted); font-weight:700; display:flex; align-items:center}
+.heat .hc{border-radius:6px; text-align:center; padding:5px 0; background:var(--surface2); color:var(--muted); font-weight:600}
+.prio{display:flex; gap:10px; align-items:flex-start}
+.prio .n{flex:none; width:26px; height:26px; border-radius:50%; background:#ea580c; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:14px}
+/* ===== Poles desain unslop (build -65): label statistik huruf normal, angka tabular, tombol Batalkan lebih tenang, bayangan bar melayang lebih lembut ===== */
+.stat .label{letter-spacing:.01em; text-transform:none; font-weight:600}
+.stat .value, td.num, .num, .hb-top b, .hh-omzet, .ins-ring b{font-variant-numeric:tabular-nums}
+#txList [data-void]{background:color-mix(in srgb, #dc2626 9%, transparent); color:#dc2626; border:1px solid color-mix(in srgb, #dc2626 32%, transparent); box-shadow:none}
+html[data-theme="dark"] #txList [data-void]{color:#f87171}
+#cartBar{box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent)}
+#homeStart{box-shadow:0 8px 20px rgba(234, 88, 12, .38)}
 .seg{height:30px; border-radius:15px; color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; min-width:30px; overflow:hidden; white-space:nowrap}
 .segleg{margin-top:10px; display:flex; flex-direction:column; gap:7px}
 .segleg .sl{display:flex; align-items:center; gap:8px; font-size:12.5px}
@@ -826,6 +849,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
   <button data-page="piutang"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="tl">Piutang</span></button>
   <button data-page="laporan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span><span class="tl">Laporan</span></button>
   <button data-page="analisa"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span class="tl">Analisa</span></button>
+  <button data-page="insight"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.2 12.3c-.6.5-.8 1.2-.8 2.2h10c0-1-.2-1.7-.8-2.2A7 7 0 0 0 12 2z"/></svg></span><span class="tl">Insight Bisnis</span></button>
   <button data-page="admin" id="navAdmin" style="display:none"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="tl">Admin</span></button>
   <div class="dsec">LAINNYA</div>
   <button data-page="langganan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span class="tl">Langganan</span></button>
@@ -939,6 +963,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
   <nav id="bottomNav">
     <button data-bnav="beranda" class="active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Beranda</button>
     <button data-bnav="kasir"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg>Transaksi</button>
+    <button data-bnav="insight"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.2 12.3c-.6.5-.8 1.2-.8 2.2h10c0-1-.2-1.7-.8-2.2A7 7 0 0 0 12 2z"/></svg>Insight</button>
     <button data-bnav="riwayat"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Riwayat</button>
     <button data-bnav="menu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>Menu</button>
   </nav>
@@ -1068,6 +1093,17 @@ body[data-role="kasir"] #homeStart{display:none!important}
   </section>
 
   <!-- ================= PENGATURAN ================= -->
+  <!-- ================= INSIGHT BISNIS ================= -->
+  <section class="page" id="page-insight">
+    <h2>Insight Bisnis</h2>
+    <div class="chips" id="insPeriod" style="margin-bottom:12px">
+      <button data-ins="7">7 Hari</button>
+      <button data-ins="30" class="active">30 Hari</button>
+      <button data-ins="month">Bulan Ini</button>
+    </div>
+    <div id="insBody"></div>
+  </section>
+
   <section class="page" id="page-pengaturan">
     <h2>Pengaturan</h2>
     <div class="card" style="max-width:560px">
@@ -2779,7 +2815,7 @@ document.getElementById("prodGrid").addEventListener("contextmenu", e=>{ if(e.ta
 })();
 document.getElementById("tabs").addEventListener("click", e=>{
   const b = e.target.closest("button[data-page]"); if(!b) return;
-  if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(b.dataset.page)) return;
+  if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","insight","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(b.dataset.page)) return;
   gotoPage(b.dataset.page);
 });
 
@@ -4510,6 +4546,252 @@ function renderAnalisa(){
   document.getElementById("anaSlow").innerHTML = slow.length ? `<table>${slow.map(x=>`<tr><td>${esc(x.p.name)}</td><td class="num">stok ${x.p.stock} • terjual ${x.sold}</td></tr>`).join("")}</table>` : "Tidak ada stok menumpuk.";
   document.getElementById("anaFast").innerHTML = fast.length ? `<table>${fast.map(x=>`<tr><td>${esc(x.p.name)}</td><td class="num">stok ${x.p.stock} • terjual ${x.sold}</td></tr>`).join("")}</table>` : "Belum ada data.";
 }
+/* ============================================================ INSIGHT BISNIS */
+let insPeriod = 30;
+function insAgg(txs){
+  const ratio = t => t.subtotal ? t.total / t.subtotal : 1;
+  const a = {rev:0, profit:0, n:txs.length, disc:0, sub:0, byProd:{}, byCat:{}, byHour:{}, byDow:{}, byPay:{}, byCust:{}};
+  txs.forEach(t=>{
+    a.rev += t.total; a.disc += t.discount || 0; a.sub += t.subtotal || t.total;
+    a.byPay[t.pay] = (a.byPay[t.pay] || 0) + t.total;
+    if(t.custId) a.byCust[t.custId] = (a.byCust[t.custId] || 0) + t.total;
+    const d = new Date(t.ts);
+    a.byHour[d.getHours()] = (a.byHour[d.getHours()] || 0) + 1;
+    a.byDow[d.getDay()] = (a.byDow[d.getDay()] || 0) + 1;
+    const r = ratio(t);
+    t.items.forEach(it=>{
+      a.profit += (it.price - it.cost) * it.qty * r;
+      const o = a.byProd[it.productId] || (a.byProd[it.productId] = {name:it.name, qty:0, rev:0, profit:0, price:it.price, cost:it.cost});
+      o.qty += it.qty; o.rev += it.price * it.qty; o.profit += (it.price - it.cost) * it.qty;
+      const p = prodById(it.productId);
+      const cn = p ? catName(p.catId) : "Lainnya";
+      a.byCat[cn] = (a.byCat[cn] || 0) + it.price * it.qty;
+    });
+  });
+  a.profit = Math.round(a.profit);
+  a.margin = a.rev ? a.profit / a.rev * 100 : 0;
+  a.aov = a.n ? a.rev / a.n : 0;
+  return a;
+}
+function renderInsight(){
+  const body = document.getElementById("insBody");
+  if(!body) return;
+  const now = new Date(), dayMs = 864e5, end = now.getTime();
+  const sod = d => { const x = new Date(d); x.setHours(0,0,0,0); return x.getTime(); };
+  let start, prevStart, prevEnd, daysN, label;
+  if(insPeriod === "month"){
+    start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    prevEnd = start; prevStart = start - (end - start);
+    daysN = Math.max(1, Math.round((sod(now) - start) / dayMs) + 1);
+    label = "Bulan ini";
+  } else {
+    daysN = insPeriod;
+    start = sod(now) - (daysN - 1) * dayMs;
+    prevEnd = start; prevStart = start - daysN * dayMs;
+    label = daysN + " hari terakhir";
+  }
+  const all = validTx();
+  const cur = all.filter(t => t.ts >= start && t.ts <= end);
+  const prev = all.filter(t => t.ts >= prevStart && t.ts < prevEnd);
+  if(!cur.length){
+    setHTML(body, `<div class="card" style="text-align:center; padding:26px 16px"><b>Belum ada transaksi</b><div class="muted" style="margin-top:4px">Insight muncul setelah ada penjualan pada periode ini.</div></div>`);
+    return;
+  }
+  const A = insAgg(cur), P = insAgg(prev);
+  const growth = P.rev > 0 ? (A.rev - P.rev) / P.rev * 100 : null;
+  const DOW = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+  const DOWS = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+  const pct1 = v => Math.abs(v).toFixed(1).replace(".", ",") + "%";
+  const custName = id => { const c = (DB.customers || []).find(x => String(x.id) === String(id)); if(c) return c.name; const t = all.find(x => x.custId === id && x.custName); return t ? t.custName : "Pelanggan"; };
+  const prodName = id => { const p = prodById(id); if(p) return p.name; return A.byProd[id] ? A.byProd[id].name : "Produk"; };
+  /* ---- produk: penjualan terakhir, kecepatan, modal mati, restok ---- */
+  const lastSale = {}, qty30 = {};
+  all.forEach(t => t.items.forEach(it => {
+    if(!lastSale[it.productId] || t.ts > lastSale[it.productId]) lastSale[it.productId] = t.ts;
+    if(t.ts >= end - 30 * dayMs) qty30[it.productId] = (qty30[it.productId] || 0) + it.qty;
+  }));
+  const dead = DB.products.filter(p => !p.noStock && p.stock > 0 && (!lastSale[p.id] || lastSale[p.id] < end - 30 * dayMs))
+    .map(p => ({p, val: p.stock * p.cost})).sort((a,b) => b.val - a.val);
+  const deadTotal = dead.reduce((s,x) => s + x.val, 0);
+  const stockValTotal = DB.products.filter(p => !p.noStock).reduce((s,p) => s + p.stock * p.cost, 0);
+  const restock = DB.products.filter(p => !p.noStock).map(p => {
+      const v = (qty30[p.id] || 0) / 30;
+      return {p, v, cover: v > 0 ? p.stock / v : Infinity, saran: 0};
+    }).filter(x => x.v > 0 && x.cover <= 5).sort((a,b) => a.cover - b.cover);
+  restock.forEach(x => { x.saran = Math.max(0, Math.ceil(x.v * 14) - x.p.stock); });
+  const restockRisk = Math.round(restock.reduce((s,x) => s + x.v * x.p.price * 7, 0));
+  /* ---- produk periode: ABC, margin tipis, laba terbesar, pasangan serasi ---- */
+  const prodEntries = Object.entries(A.byProd).map(([id,o]) => Object.assign({id}, o)).sort((a,b) => b.rev - a.rev);
+  let cum = 0; const abcA = [];
+  for(const e of prodEntries){ if(cum >= A.rev * 0.7) break; abcA.push(e); cum += e.rev; }
+  const thin = prodEntries.filter(e => e.qty >= 5 && e.price > 0 && (e.price - e.cost) / e.price < 0.10).sort((a,b) => b.qty - a.qty).slice(0,3);
+  const thinPot = Math.round(thin.reduce((s,e) => s + e.qty * e.price * 0.05, 0));
+  const topProfit = [...prodEntries].sort((a,b) => b.profit - a.profit)[0];
+  const pairCount = {};
+  cur.forEach(t => {
+    const ids = [...new Set(t.items.map(it => it.productId))];
+    for(let i = 0; i < ids.length; i++) for(let j = i + 1; j < ids.length; j++){
+      const k = [ids[i], ids[j]].sort().join("|");
+      pairCount[k] = (pairCount[k] || 0) + 1;
+    }
+  });
+  const pairs = Object.entries(pairCount).filter(([,c]) => c >= 3).sort((a,b) => b[1] - a[1]).slice(0,3)
+    .map(([k,c]) => { const [x,y] = k.split("|"); return {a: prodName(x), b: prodName(y), c}; });
+  /* ---- pelanggan & piutang ---- */
+  const custEntries = Object.entries(A.byCust).sort((a,b) => b[1] - a[1]);
+  const top5Share = A.rev ? custEntries.slice(0,5).reduce((s,[,v]) => s + v, 0) / A.rev * 100 : 0;
+  const custHist = {};
+  all.forEach(t => { if(!t.custId) return; const h = custHist[t.custId] || (custHist[t.custId] = {n:0, last:0}); h.n++; if(t.ts > h.last) h.last = t.ts; });
+  const lost = Object.entries(custHist).filter(([,h]) => h.n >= 2 && h.last < end - 30 * dayMs)
+    .sort((a,b) => b[1].n - a[1].n).slice(0,3).map(([id,h]) => ({name: custName(id), n: h.n, days: Math.floor((end - h.last) / dayMs)}));
+  const todayS = todayStr(now);
+  const overdueTx = all.filter(t => t.pay === "Piutang" && txDebt(t) > 0 && t.due && t.due < todayS);
+  const overdueTotal = overdueTx.reduce((s,t) => s + txDebt(t), 0);
+  const debtorMap = {};
+  overdueTx.forEach(t => { const nm = t.custName || (t.custId ? custName(t.custId) : "Tanpa nama"); debtorMap[nm] = (debtorMap[nm] || 0) + txDebt(t); });
+  const topDebtor = Object.entries(debtorMap).sort((a,b) => b[1] - a[1])[0];
+  /* ---- keuangan ---- */
+  const expCur = (DB.expenses || []).filter(e => e.ts >= start && e.ts <= end).reduce((s,e) => s + (e.amt || 0), 0);
+  const expRatio = A.rev ? expCur / A.rev * 100 : 0;
+  const purCur = (DB.purchases || []).filter(p => p.ts >= start && p.ts <= end).reduce((s,p) => s + (p.total || 0), 0);
+  const discPct = A.sub ? A.disc / A.sub * 100 : 0;
+  const discExcess = discPct > 5 ? Math.round(A.disc - 0.05 * A.sub) : 0;
+  const piuShare = A.rev ? (A.byPay["Piutang"] || 0) / A.rev * 100 : 0;
+  /* ---- skor kesehatan ---- */
+  const parts = [];
+  if(growth !== null) parts.push(Math.max(0, Math.min(100, 50 + growth)));
+  parts.push(Math.max(0, Math.min(100, A.margin / 30 * 100)));
+  parts.push(stockValTotal > 0 ? Math.max(0, (1 - deadTotal / stockValTotal) * 100) : 100);
+  parts.push(A.rev > 0 ? Math.max(0, 100 - overdueTotal / A.rev * 100) : 100);
+  const score = Math.round(parts.reduce((s,v) => s + v, 0) / parts.length);
+  const scoreCol = score >= 70 ? "#16a34a" : score >= 45 ? "#f59e0b" : "#dc2626";
+  const scoreTxt = score >= 70 ? "Sehat" : score >= 45 ? "Cukup — ada yang perlu dibenahi" : "Perlu perhatian serius";
+  /* ---- kartu insight ---- */
+  const cards = [];
+  if(growth !== null) cards.push({lv: growth >= 0 ? "good" : growth <= -10 ? "risk" : "warn", title: "Pertumbuhan omzet",
+    find: `Omzet ${label.toLowerCase()} ${rp(A.rev)} — ${growth >= 0 ? "naik" : "turun"} ${pct1(growth)} dari periode sebelumnya (${rp(P.rev)}).`,
+    adv: growth >= 0 ? "Pertahankan ritme ini: jaga stok produk terlaris agar momentum tidak putus." : "Cek penyebabnya di kartu lain di bawah — produk mati, jam sepi, atau pelanggan hilang biasanya biang utamanya.", impact: 0});
+  if(topProfit) cards.push({lv: "good", title: "Mesin laba utama",
+    find: `${esc(topProfit.name)} menyumbang laba ${rp(Math.round(topProfit.profit))} (${A.profit > 0 ? Math.round(topProfit.profit / A.profit * 100) : 0}% dari total laba), terjual ${topProfit.qty}.`,
+    adv: "Jangan sampai kosong. Tampilkan paling depan dan tawarkan sebagai tambahan di kasir.", impact: 0});
+  if(abcA.length) cards.push({lv: "good", title: "Fokus kelas A",
+    find: `${abcA.length} produk kelas A menyumbang 70% omzet: ${abcA.slice(0,4).map(e => esc(e.name)).join(", ")}${abcA.length > 4 ? ", dst." : ""}.`,
+    adv: "Prioritaskan stok dan posisi tampil produk kelas A — di situlah uangnya.", impact: 0});
+  if(restock.length) cards.push({lv: "risk", title: "Stok hampir habis",
+    find: restock.slice(0,3).map(x => `${esc(x.p.name)}: stok ${x.p.stock}, habis ±${Math.max(1, Math.floor(x.cover))} hari`).join("; ") + ".",
+    adv: "Segera pesan: " + restock.slice(0,3).map(x => `${esc(x.p.name)} ±${x.saran}`).join(", ") + ` — penjualan ±${rp(restockRisk)} per minggu terancam hilang.`, impact: restockRisk});
+  if(dead.length) cards.push({lv: "warn", title: "Modal mati di stok",
+    find: `${dead.length} produk tidak laku >30 hari. Modal mengendap ${rp(deadTotal)} — terbesar: ${dead.slice(0,3).map(x => `${esc(x.p.name)} (${rp(x.val)})`).join(", ")}.`,
+    adv: "Cairkan: bundel dengan produk laris atau diskon bertahap 10–20%. Berhenti restok produk ini dulu.", impact: deadTotal});
+  else cards.push({lv: "good", title: "Stok bergerak sehat", find: "Tidak ada produk menganggur lebih dari 30 hari.", adv: "Pertahankan — modal tidak ada yang mati di gudang.", impact: 0});
+  if(thin.length) cards.push({lv: "warn", title: "Laris tapi margin tipis",
+    find: thin.map(e => `${esc(e.name)} (margin ${Math.round((e.price - e.cost) / e.price * 100)}%, terjual ${e.qty})`).join(", ") + ".",
+    adv: `Naikkan harga ±5% bertahap atau cari supplier lebih murah — potensi tambah laba ±${rp(thinPot)} per periode.`, impact: thinPot});
+  pairs.forEach(pr => cards.push({lv: "good", title: "Pasangan serasi",
+    find: `${esc(pr.a)} + ${esc(pr.b)} dibeli bersama ${pr.c} kali pada periode ini.`,
+    adv: "Jadikan paket bundel dengan harga sedikit lebih hemat — nilai belanja per struk naik.", impact: 0}));
+  const peakHour = Object.entries(A.byHour).sort((a,b) => b[1] - a[1])[0];
+  const peakDow = Object.entries(A.byDow).sort((a,b) => b[1] - a[1])[0];
+  if(peakHour && peakDow){
+    const quietDow = [0,1,2,3,4,5,6].map(d => [d, A.byDow[d] || 0]).sort((a,b) => a[1] - b[1])[0];
+    cards.push({lv: "good", title: "Pola waktu",
+      find: `Jam teramai ${String(peakHour[0]).padStart(2,"0")}.00 (${peakHour[1]} transaksi), hari teramai ${DOW[peakDow[0]]}. Hari tersepi: ${DOW[quietDow[0]]}.`,
+      adv: `Pastikan stok siap sebelum jam ${String(peakHour[0]).padStart(2,"0")}.00. Coba promo khusus hari ${DOW[quietDow[0]]} untuk mengangkat hari sepi.`, impact: 0});
+  }
+  if(custEntries.length && top5Share > 50) cards.push({lv: "warn", title: "Bergantung pada sedikit pelanggan",
+    find: `5 pelanggan teratas menyumbang ${Math.round(top5Share)}% omzet periode ini.`,
+    adv: "Jaga mereka baik-baik, tapi perluas pelanggan baru agar omzet tidak goyang bila satu berhenti.", impact: 0});
+  if(lost.length) cards.push({lv: "warn", title: "Pelanggan mulai hilang",
+    find: lost.map(l => `${esc(l.name)} (dulu ${l.n}× belanja, terakhir ${l.days} hari lalu)`).join(", ") + ".",
+    adv: "Sapa lewat WhatsApp dan beri voucher kecil — mengembalikan pelanggan lama lebih murah daripada mencari yang baru.", impact: 0});
+  if(overdueTotal > 0) cards.push({lv: "risk", title: "Piutang lewat tempo",
+    find: `${overdueTx.length} transaksi piutang lewat jatuh tempo, total ${rp(overdueTotal)}${topDebtor ? ` — terbesar ${esc(topDebtor[0])} ${rp(topDebtor[1])}` : ""}.`,
+    adv: "Tagih yang terbesar dulu. Tahan piutang baru untuk pelanggan yang masih menunggak.", impact: overdueTotal});
+  if(discExcess > 0) cards.push({lv: "warn", title: "Diskon terlalu besar",
+    find: `Total diskon ${rp(A.disc)} (${pct1(discPct)} dari penjualan) — di atas batas sehat 5%.`,
+    adv: `Perketat pemberian diskon; kelebihan ±${rp(discExcess)} itu laba yang hilang.`, impact: discExcess});
+  if(expCur > 0 && expRatio > 30) cards.push({lv: "warn", title: "Pengeluaran besar",
+    find: `Pengeluaran periode ini ${rp(expCur)} — ${Math.round(expRatio)}% dari omzet.`,
+    adv: "Tinjau pengeluaran terbesar di halaman Pengeluaran; rasio sehat umumnya di bawah 30% omzet.", impact: 0});
+  if(piuShare > 30) cards.push({lv: "warn", title: "Penjualan piutang tinggi",
+    find: `${Math.round(piuShare)}% omzet periode ini berupa piutang — uang belum benar-benar masuk.`,
+    adv: "Dorong pembayaran tunai/QRIS, misalnya potongan kecil untuk pembayaran langsung.", impact: 0});
+  const prio = cards.filter(c => c.impact > 0).sort((a,b) => b.impact - a.impact).slice(0,3);
+  /* ---- grafik: tren harian ---- */
+  const dayVals = [];
+  for(let i = 0; i < daysN; i++){
+    const ds = start + i * dayMs;
+    dayVals.push({ds, v: cur.filter(t => t.ts >= ds && t.ts < ds + dayMs).reduce((s,t) => s + t.total, 0)});
+  }
+  const maxV = Math.max(...dayVals.map(d => d.v), 1);
+  const pk = dayVals.reduce((bi,d,i) => d.v > dayVals[bi].v ? i : bi, 0);
+  const trendHTML = `<div class="small muted" style="margin:-6px 0 2px">${dayVals[pk].v ? "Puncak: " + rp(dayVals[pk].v) + " • " + new Date(dayVals[pk].ds).toLocaleDateString("id-ID", {weekday:"long", day:"numeric", month:"short"}) : ""}</div><div id="insTrendWrap" style="overflow-x:auto"><div class="bars swipe">${dayVals.map(d => `<div class="bar"><b></b><i style="height:${Math.max(3, d.v / maxV * 110)}px"></i><span>${daysN <= 7 ? new Date(d.ds).toLocaleDateString("id-ID", {weekday:"short"}) : new Date(d.ds).getDate()}</span></div>`).join("")}</div></div>`;
+  /* ---- grafik: kategori ---- */
+  const catEntries = Object.entries(A.byCat).sort((a,b) => b[1] - a[1]);
+  const catTotal = catEntries.reduce((s,[,v]) => s + v, 0);
+  const segCols = ["#2563eb","#f59e0b","#16a34a","#9333ea"];
+  let catHTML = "Tidak ada data.";
+  if(catEntries.length){
+    const topC = catEntries.slice(0,3);
+    const restVal = catEntries.slice(3).reduce((s,e) => s + e[1], 0);
+    const segs = restVal > 0 ? [...topC, ["Lainnya", restVal]] : topC;
+    catHTML = `<div class="segbar">${segs.map(([k,v],i) => { const pc = catTotal ? v / catTotal * 100 : 0; return `<div class="seg" style="flex:${Math.max(pc,4)}; background:${segCols[i]}">${pc >= 9 ? Math.round(pc) + "%" : ""}</div>`; }).join("")}</div>` +
+      `<div class="segleg">${segs.map(([k,v],i) => { const pc = catTotal ? Math.round(v / catTotal * 100) : 0; return `<div class="sl"><span class="sd" style="background:${segCols[i]}"></span><span>${esc(k)}</span><span class="sr">${rp(v)} • ${pc}%</span></div>`; }).join("")}</div>`;
+  }
+  /* ---- grafik: top produk penyumbang laba ---- */
+  const topProd = [...prodEntries].sort((a,b) => b.profit - a.profit).slice(0,5);
+  const topProdHTML = topProd.length ? topProd.map(e => hbarHTML(e.name, Math.max(0, Math.round(e.profit)), A.profit > 0 ? A.profit : 1)).join("") : "Tidak ada data.";
+  /* ---- peta jam ramai ---- */
+  const heat = {};
+  let heatMax = 1;
+  cur.forEach(t => { const d = new Date(t.ts); const k = d.getDay() + "-" + Math.floor(d.getHours() / 4); heat[k] = (heat[k] || 0) + 1; if(heat[k] > heatMax) heatMax = heat[k]; });
+  const blocks = ["00–03","04–07","08–11","12–15","16–19","20–23"];
+  let heatHTML = `<div class="heat"><div></div>${blocks.map(b => `<div class="hh">${b}</div>`).join("")}`;
+  [1,2,3,4,5,6,0].forEach(dw => {
+    heatHTML += `<div class="hd">${DOWS[dw]}</div>` + blocks.map((_,bi) => {
+      const c = heat[dw + "-" + bi] || 0;
+      const al = c ? Math.round(25 + c / heatMax * 75) : 0;
+      return `<div class="hc"${c ? ` style="background:color-mix(in srgb, var(--accent) ${al}%, var(--surface2)); color:${al > 55 ? "#fff" : "var(--text)"}"` : ""}>${c || ""}</div>`;
+    }).join("");
+  });
+  heatHTML += "</div>";
+  const growthTxt = growth === null ? "belum ada pembanding periode sebelumnya" : `${growth >= 0 ? "naik" : "turun"} ${pct1(growth)} dari periode sebelumnya`;
+  const execSum = `Omzet ${label.toLowerCase()} <b>${rp(A.rev)}</b> (${growthTxt}), laba <b>${rp(A.profit)}</b> dengan margin ${A.margin < 0 ? "-" : ""}${pct1(A.margin)}.` +
+    (restock.length ? ` Risiko terbesar: ${restock.length} produk hampir habis.` : deadTotal > 0 ? ` Modal mati di stok: ${rp(deadTotal)}.` : " Tidak ada risiko stok mendesak.");
+  setHTML(body, `
+  <div class="card"><div style="display:flex; gap:14px; align-items:center">
+    <div class="ins-ring" style="background:conic-gradient(${scoreCol} ${score * 3.6}deg, var(--surface2) 0deg)"><b>${score}</b></div>
+    <div><div class="label">Skor Kesehatan Toko</div><div style="font-weight:800; font-size:17px">${scoreTxt}</div>
+    <div class="muted" style="margin-top:2px">${execSum}</div></div>
+  </div></div>
+  <div class="statgrid" style="margin-top:12px">
+    ${[["Omzet", rp(A.rev)], ["Laba", rp(A.profit)], ["Transaksi", A.n], ["Rata-rata Belanja", rp(Math.round(A.aov))]].map(([l,v]) => `<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("")}
+  </div>
+  ${prio.length ? `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Prioritas Minggu Ini</h3>${prio.map((c,i) => `<div class="prio" style="margin-top:10px"><span class="n">${i + 1}</span><div><b>${c.title}</b> — potensi ${rp(c.impact)}<div class="muted">${c.adv}</div></div></div>`).join("")}</div>` : ""}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); margin-top:12px">
+    <div class="card"><h3 style="margin-top:0">Tren Omzet — ${label}</h3>${trendHTML}</div>
+    <div class="card"><h3 style="margin-top:0">Penjualan per Kategori</h3>${catHTML}</div>
+    <div class="card"><h3 style="margin-top:0">Produk Penyumbang Laba Terbesar</h3>${topProdHTML}</div>
+    <div class="card"><h3 style="margin-top:0">Peta Jam Ramai</h3>${heatHTML}<div class="small muted" style="margin-top:8px">Angka = jumlah transaksi per blok 4 jam.</div></div>
+  </div>
+  <h3 style="margin:18px 0 10px">Evaluasi &amp; Saran Strategi</h3>
+  <div style="display:grid; gap:10px">${cards.map(c => `<div class="card ins-card ${c.lv}"><b>${c.title}</b><div style="margin-top:2px">${c.find}</div><div class="adv"><b>Saran:</b> ${c.adv}</div></div>`).join("")}</div>
+  <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Keuangan Periode Ini</h3>
+    <table>
+      <tr><td>Pengeluaran</td><td class="num">${rp(expCur)}</td></tr>
+      <tr><td>Belanja restok (pembelian)</td><td class="num">${rp(purCur)}</td></tr>
+      <tr><td>Total diskon diberikan</td><td class="num">${rp(A.disc)}</td></tr>
+      <tr><td>Piutang belum tertagih (semua)</td><td class="num">${rp(all.filter(t => t.pay === "Piutang").reduce((s,t) => s + txDebt(t), 0))}</td></tr>
+    </table></div>`);
+  const tw = document.getElementById("insTrendWrap");
+  if(tw) tw.scrollLeft = tw.scrollWidth;
+}
+document.getElementById("insPeriod").addEventListener("click", e => {
+  const b = e.target.closest("[data-ins]"); if(!b) return;
+  insPeriod = b.dataset.ins === "month" ? "month" : parseInt(b.dataset.ins, 10);
+  document.querySelectorAll("#insPeriod [data-ins]").forEach(x => x.classList.toggle("active", x === b));
+  renderInsight();
+});
 function periodTxs(kind){
   const now = new Date();
   if(kind==="week"){ const d=new Date(now); d.setDate(d.getDate()-6); return txInRange(todayStr(d), todayStr(now)); }
@@ -4845,7 +5127,7 @@ document.getElementById("xpList").addEventListener("click", e=>{
   if(eb) openXpForm(eb.dataset.xedit);
   if(db){ const id = db.dataset.xdel; ownerGate("Hapus pengeluaran ini?").then(ok=>{ if(!ok) return; DB.expenses = (DB.expenses||[]).filter(x=>String(x.id)!==String(id)); save(); renderPengeluaran(); renderLaporan(); }); }
 });
-const PAGE_RENDER = {beranda:renderBeranda, kasir:renderKasir, produk:renderProduk, riwayat:renderRiwayat, laporan:renderLaporan, analisa:renderAnalisa, pelanggan:renderPelanggan, piutang:renderPiutang, supplier:renderSupplier, pembelian:renderPembelian, pengeluaran:renderPengeluaran};
+const PAGE_RENDER = {beranda:renderBeranda, kasir:renderKasir, produk:renderProduk, riwayat:renderRiwayat, laporan:renderLaporan, analisa:renderAnalisa, insight:renderInsight, pelanggan:renderPelanggan, piutang:renderPiutang, supplier:renderSupplier, pembelian:renderPembelian, pengeluaran:renderPengeluaran};
 const dirtyPages = new Set(Object.keys(PAGE_RENDER));
 function renderAll(){
   const cur = document.body.dataset.page || "beranda";
