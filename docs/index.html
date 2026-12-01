@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-70";
+var APP_BUILD = "20261201-73";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -92,7 +92,7 @@ td.num,th.num{text-align:right; white-space:nowrap}
 .chips button.active{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700}
 .prodgrid{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; min-width:0; padding-bottom:4px}
 .prodgrid::-webkit-scrollbar{display:none}
-.pgage{flex:0 0 100%; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; scroll-snap-align:start; align-content:start; padding:2px}
+.pgage{flex:0 0 100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; scroll-snap-align:start; align-content:start; padding:2px}
 .pdots{display:flex; gap:5px; justify-content:center; padding:6px 0 2px}
 .pdots i{width:7px; height:7px; border-radius:99px; background:var(--border)}
 .pdots i.on{width:18px; background:var(--accent)}
@@ -126,7 +126,7 @@ td.num,th.num{text-align:right; white-space:nowrap}
 .qtyctrl button{width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface); font-size:16px; font-weight:700}
 .totrow{display:flex; justify-content:space-between; padding:5px 0; font-size:15px}
 .totrow.grand{font-size:19px; font-weight:800; border-top:2px dashed var(--border); margin-top:6px; padding-top:10px}
-.paygrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+.paygrid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px}
 .paygrid button{padding:10px 4px; font-size:13px}
 .paygrid button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
 
@@ -236,7 +236,7 @@ html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bot
   .prod .st{font-size:11px}
   .searchrow .btn{flex:1 1 100%}
   .cart-items{max-height:46vh}
-  .paygrid{grid-template-columns:repeat(2,1fr)}
+  .paygrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .paygrid button{padding:12px 4px; font-size:14px}
   .stat .value{font-size:18px}
   h2{font-size:17px}
@@ -467,7 +467,7 @@ body[data-page="kasir"] .headsearch{display:flex}
 .pwinner .planbtn{margin-bottom:8px}
 
 /* Tombol nominal cepat uang diterima: besar, mudah di-tap, ada lencana jumlah tap */
-.cashchips{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:10px}
+.cashchips{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:10px}
 .cashchips .chip{position:relative; border:1px solid var(--border); background:var(--surface2); color:var(--text); padding:14px 4px; min-height:52px; font-size:16px; font-weight:700; border-radius:14px; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation}
 .cashchips .chip:active{background:var(--accent); color:#fff; border-color:var(--accent)}
 .cashchips .chip.on{background:var(--green); border-color:var(--green); color:#fff}
@@ -494,7 +494,7 @@ nav.tabs button .ti svg, .home-tile .ti svg{display:block}
 @media(max-width:1023px){ #bottomNav{display:flex} main{padding-bottom:74px} #cartBar{bottom:78px} body[data-page="beranda"] main{padding-bottom:150px} }
 body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"] #bottomNav [data-bnav="riwayat"], body[data-role="kasir"] #bottomNav [data-bnav="insight"]{display:none}
 /* Terlaris grid foto */
-.prodlist.asgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.prodlist.asgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
 .gtile{position:relative; border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:8px; text-align:left; cursor:pointer; color:var(--text); font:inherit; box-shadow:var(--shadow)}
 .gtile img, .gtile .gph{width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:38px; background:var(--surface2)}
 .gtile .gnm{font-weight:600; font-size:13.5px; line-height:1.3; margin-top:7px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:36px}
@@ -502,7 +502,7 @@ body[data-role="kasir"] #bottomNav [data-bnav="beranda"], body[data-role="kasir"
 .gtile.out{opacity:.45}
 .gtile .qtyb{position:absolute; top:12px; right:12px}
 /* tombol uang gaya uang kertas */
-.cashchips{grid-template-columns:repeat(2,1fr); gap:10px}
+.cashchips{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
 .cashchips .chip{min-height:64px; border:none; border-radius:12px; color:#fff; text-align:left; padding:9px 12px 9px 17px; overflow:hidden; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35), 0 3px 8px rgba(15,35,80,.18)}
 .cashchips .chip::before{content:""; position:absolute; right:-16px; top:-16px; width:70px; height:70px; border-radius:50%; border:10px solid rgba(255,255,255,.20)}
 .cashchips .chip::after{content:""; position:absolute; left:0; top:0; bottom:0; width:7px; background:rgba(255,255,255,.35)}
@@ -627,7 +627,7 @@ body[data-role="kasir"] .home-tile[data-goto="pengeluaran"]{display:none}
 .pindot.f{background:var(--accent); border-color:var(--accent)}
 .pindots.off{opacity:.35}
 .pinlbl{text-align:center; font-size:12.5px; color:var(--muted); font-weight:700; letter-spacing:1px; margin-top:10px}
-.keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px}
+.keypad{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px}
 .keypad button{height:56px; font-size:22px; font-weight:700; border-radius:14px; border:1px solid var(--border); background:var(--surface2); color:var(--text); cursor:pointer; font-family:inherit}
 .keypad button:active{background:var(--accent-soft)}
 #pinNext{display:none; width:100%; margin-top:10px}
@@ -733,7 +733,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .homehero .hh-omzet{font-size:30px; font-weight:800; margin:2px 0}
 .homehero .hh-sub{font-size:13.5px; opacity:.9}
 .homehero .btn{margin-top:14px; background:#fff; color:var(--accent); border:none; font-weight:800}
-.home-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px}
+.home-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px}
 .home-tile{background:var(--surface); border:none; border-radius:16px; box-shadow:var(--shadow); padding:16px 8px; font:inherit; font-size:13px; font-weight:700; color:var(--text); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px}
 .home-tile .ti{font-size:26px}
 /* daftar barang & jasa */
@@ -761,7 +761,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .rep-hero .bar i{background:#fff}
 .rep-hero .bar span{color:rgba(255,255,255,.78)}
 .rep-hero .hcap{font-size:12px; color:rgba(255,255,255,.78); margin-top:8px}
-.statchips{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px}
+.statchips{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px}
 .sstat{background:var(--surface); border-radius:18px; padding:12px; box-shadow:var(--shadow)}
 .sstat .dot{width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:8px}
 .sstat .dot svg{width:19px; height:19px}
@@ -777,7 +777,7 @@ body[data-role="kasir"] #homeStart{display:none!important}
 .ins-card.risk{border-left-color:#dc2626}
 .ins-card .adv{margin-top:4px}
 .ins-card .adv b{color:var(--accent)}
-.heat{display:grid; grid-template-columns:32px repeat(6,1fr); gap:3px; font-size:10.5px}
+.heat{display:grid; grid-template-columns:32px repeat(6,minmax(0,1fr)); gap:3px; font-size:10.5px}
 .heat .hh{color:var(--muted); text-align:center; font-weight:600; padding:2px 0}
 .heat .hd{color:var(--muted); font-weight:700; display:flex; align-items:center}
 .heat .hc{border-radius:6px; text-align:center; padding:5px 0; background:var(--surface2); color:var(--muted); font-weight:600}
@@ -814,13 +814,53 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
 /* Beranda kustom — kotak besar + 2 kartu bisa dipilih isinya */
 .homehero{position:relative; transform:translateZ(0)}
 .hh-cfg{position:absolute; top:14px; right:14px; background:rgba(255,255,255,.2); color:#fff; border:none; border-radius:999px; padding:7px 13px; font-size:12.5px; font-weight:700; cursor:pointer}
-.home-cards{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+.home-cards{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px}
 .hcard{background:var(--surface); border-radius:18px; padding:12px; box-shadow:var(--shadow); display:flex; gap:10px; align-items:center}
 .hcard .dot{width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 auto}
 .hcard .dot svg{width:20px; height:20px}
 .hcard .v{font-weight:800; font-size:15.5px; line-height:1.15}
 .hcard .l{font-size:12px; color:var(--muted); margin-top:2px}
 .hcard.warn .v{color:var(--red)}
+/* -71: anak grid tidak boleh memaksa kolom lebih lebar dari layar */
+.gtile{min-width:0; overflow:hidden}
+.gtile img{max-width:100%}
+.home-grid>*, .statchips>*, .home-cards>*, .cashchips>*, .paygrid>*, .keypad>*, .heat>*{min-width:0}
+.homehero{cursor:pointer}
+.hcard{cursor:pointer}
+.hcard:active{transform:scale(.98)}
+.hcard .chev{margin-left:auto; color:var(--muted); font-size:19px; font-weight:700; flex:none}
+/* -72: Beranda informatif */
+.hsec{background:var(--surface); border-radius:18px; box-shadow:var(--shadow); padding:14px; margin-top:12px; cursor:pointer}
+.hsec-head{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.hsec-head h3{margin:0; font-size:14.5px; font-weight:800}
+.hchev{color:var(--muted); font-size:18px; font-weight:700}
+.hchip{background:#dcfce7; color:#15803d; font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px; white-space:nowrap}
+.hchip.down{background:#fee2e2; color:#b91c1c}
+.hsec-total{font-size:17px; font-weight:800; margin-top:6px}
+.hbars{display:flex; align-items:flex-end; gap:6px; height:84px; margin-top:8px}
+.hbar{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; height:100%; min-width:0}
+.hbar i{display:block; width:70%; max-width:30px; border-radius:5px; background:var(--accent)}
+.hbar.today i{background:color-mix(in srgb, var(--accent) 74%, #0b1220)}
+.hbar span{font-size:10px; color:var(--muted); font-weight:600}
+.hrow{display:flex; align-items:center; gap:10px; padding:9px 0; cursor:pointer}
+.hrow + .hrow{border-top:1px solid var(--border)}
+.hrow .bar{width:4px; align-self:stretch; border-radius:2px; flex:none}
+.hrow .tt{font-weight:700; font-size:13px}
+.hrow .ss{font-size:11.5px; color:var(--muted); margin-top:1px}
+.hrow .chev{margin-left:auto; color:var(--muted); font-weight:700; font-size:17px; flex:none}
+.hrow .rk{width:22px; height:22px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none}
+.hrow .val{margin-left:auto; font-weight:800; font-size:13px; white-space:nowrap}
+.hrow .tm{color:var(--muted); font-weight:700; font-size:12px; width:38px; flex:none}
+.hrow .meta{font-size:12.5px}
+.hsec-label{font-size:13px; font-weight:800; margin:16px 2px 0}
+.home-short{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:10px}
+.home-short .home-tile{position:relative; padding:10px 4px; font-size:10.5px; border-radius:14px; gap:6px}
+.home-short .home-tile .ti{width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--surface2)}
+.home-short .home-tile:nth-child(1) .ti{background:#eaf0fe; color:#2563eb}
+.home-short .home-tile:nth-child(2) .ti{background:#dcfce7; color:#16a34a}
+.home-short .home-tile:nth-child(3) .ti{background:#fef3c7; color:#d97706}
+.home-short .home-tile:nth-child(4) .ti{background:#fee2e2; color:#dc2626}
+.hbdg{position:absolute; top:6px; right:6px; background:#ea580c; color:#fff; font-size:10px; font-weight:800; min-width:17px; height:17px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 4px}
 </style>
 </head>
 <body data-page="beranda">
@@ -895,18 +935,29 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <div class="hh-sub" id="homeSub">0 transaksi hari ini</div>
     </div>
     <div class="home-cards" id="homeCards"></div>
-    <div class="home-grid">
-      <button class="home-tile" data-goto="kasir" data-hold="1"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>Simpan Dulu</button>
-      <button class="home-tile" data-goto="produk"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>Barang &amp; Jasa</button>
-      <button class="home-tile" data-goto="riwayat"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Riwayat</button>
-      <button class="home-tile" data-goto="piutang"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>Piutang</button>
-      <button class="home-tile" data-goto="pelanggan"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Pelanggan</button>
-      <button class="home-tile" data-goto="pembelian"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>Pembelian</button>
-      <button class="home-tile" data-goto="supplier"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>Supplier</button>
-      <button class="home-tile" data-goto="laporan"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Laporan</button>
-      <button class="home-tile" data-goto="analisa"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>Analisa</button>
-      <button class="home-tile" data-goto="pengeluaran"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span>Pengeluaran</button>
-      <button class="home-tile" data-goto="pengaturan"><span class="ti"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>Pengaturan</button>
+    <div class="hsec" id="homeChartSec" data-hgo="laporan">
+      <div class="hsec-head"><h3>Omzet 7 Hari Terakhir</h3><span class="hchip" id="homeChartChip"></span></div>
+      <div class="hsec-total" id="homeChartTotal">Rp0</div>
+      <div class="hbars" id="homeChart"></div>
+    </div>
+    <div class="hsec" id="homeAlertSec" style="cursor:default">
+      <div class="hsec-head"><h3>Perlu Perhatian</h3></div>
+      <div id="homeAlerts"></div>
+    </div>
+    <div class="hsec" id="homeTopSec" data-hgo="analisa">
+      <div class="hsec-head"><h3>Terlaris Hari Ini</h3><span class="hchev">›</span></div>
+      <div id="homeTop"></div>
+    </div>
+    <div class="hsec" id="homeRecentSec" data-hgo="riwayat">
+      <div class="hsec-head"><h3>Transaksi Terakhir</h3><span class="hchev">›</span></div>
+      <div id="homeRecent"></div>
+    </div>
+    <div class="hsec-label">Jalan Pintas</div>
+    <div class="home-short">
+      <button class="home-tile" data-goto="kasir" data-hold="1"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>Simpan Dulu<span class="hbdg" id="homeHoldBadge" style="display:none">0</span></button>
+      <button class="home-tile" data-goto="produk"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>Barang &amp; Jasa</button>
+      <button class="home-tile" data-goto="pelanggan"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Pelanggan</button>
+      <button class="home-tile" data-goto="pengaturan"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>Pengaturan</button>
     </div>
   </section>
 
@@ -2685,7 +2736,7 @@ document.querySelectorAll(".home-tile").forEach(t=>t.addEventListener("click", (
   gotoPage(t.dataset.goto);
   if(t.dataset.hold) document.getElementById("holdListBtn").click();
 }));
-function cartSheet(open){ document.getElementById("cartCard").classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); if(open){ backRearmNow(); paySeen = false; requestAnimationFrame(updPayBtn); } }
+function cartSheet(open){ const cc = document.getElementById("cartCard"); cc.classList.toggle("open", open); document.getElementById("cartBackdrop").classList.toggle("show", open); if(open){ backRearmNow(); paySeen = false; requestAnimationFrame(()=>{ cc.scrollTop = 0; updPayBtn(); }); } }
 let paySeen = false; // bagian pembayaran sudah terlihat atau diutak-atik pada sesi lembar ini
 function payTarget(){ return payMethod === "Tunai" ? (document.getElementById("cashChips") || document.getElementById("cashBox")) : document.getElementById("payMethods"); }
 function updPayBtn(){
@@ -4819,7 +4870,7 @@ function renderInsight(){
   cur.forEach(t => { const d = new Date(t.ts); const ci = customHours ? colIdx[d.getHours()] : Math.floor(d.getHours() / 4); if(ci === undefined) return; const k = d.getDay() + "-" + ci; heat[k] = (heat[k] || 0) + 1; if(heat[k] > heatMax) heatMax = heat[k]; });
   const colLabels = customHours ? hourCols.map(h => String(h).padStart(2, "0")) : ["00–03","04–07","08–11","12–15","16–19","20–23"];
   let heatHTML = (customHours ? `<div class="small muted" style="margin-bottom:6px">Jam operasional ${String(ohSet).padStart(2,"0")}.00–${String(chSet).padStart(2,"0")}.00</div>` : "") +
-    `<div class="heat" style="grid-template-columns:32px repeat(${colLabels.length},1fr)"><div></div>${colLabels.map(b => `<div class="hh">${b}</div>`).join("")}`;
+    `<div class="heat" style="grid-template-columns:32px repeat(${colLabels.length},minmax(0,1fr))"><div></div>${colLabels.map(b => `<div class="hh">${b}</div>`).join("")}`;
   [1,2,3,4,5,6,0].forEach(dw => {
     heatHTML += `<div class="hd">${DOWS[dw]}</div>` + colLabels.map((_,bi) => {
       const c = heat[dw + "-" + bi] || 0;
@@ -5143,11 +5194,51 @@ function renderBeranda(){
   document.getElementById("homeSub").textContent = hv.sub;
   const lowN = DB.products.filter(p=>!p.noStock && p.stock <= DB.settings.lowStock).length;
   const card = (setKey, defMetric) => { const k = homeEff(S[setKey] || defMetric, defMetric); const m = HOME_METRICS[k]; const r = homeMetricVal(k);
-    return `<div class="hcard${k==="stok" && lowN > 0 ? " warn" : ""}"><div class="dot" style="background:${m.tint}"><svg viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg></div><div><div class="v">${r.v}</div><div class="l">${m.label}</div></div></div>`; };
+    return `<div class="hcard${k==="stok" && lowN > 0 ? " warn" : ""}" data-hkey="${k}"><div class="dot" style="background:${m.tint}"><svg viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg></div><div><div class="v">${r.v}</div><div class="l">${m.label}</div></div><span class="chev">›</span></div>`; };
   setHTML(document.getElementById("homeCards"), card("homeCard1","stok") + card("homeCard2","labaHari"));
+  /* -72: bagian informatif Beranda */
+  const kasir = roleMode === "kasir";
+  const vt = validTx();
+  const daySum = off => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - off); const start = d.getTime(); return {dow: d.getDay(), sum: vt.filter(t=>t.ts >= start && t.ts < start + 86400000).reduce((s,t)=>s+t.total,0)}; };
+  const wk = [6,5,4,3,2,1,0].map(daySum);
+  const tot7 = wk.reduce((s,d)=>s+d.sum,0);
+  const totPrev = [13,12,11,10,9,8,7].map(daySum).reduce((s,d)=>s+d.sum,0);
+  const maxD = Math.max(...wk.map(d=>d.sum), 1);
+  const DLBL = ["M","S","S","R","K","J","S"];
+  setHTML(document.getElementById("homeChart"), wk.map((d,i)=>`<div class="hbar${i===6?" today":""}"><i style="height:${Math.max(4, Math.round(d.sum/maxD*58))}px"></i><span>${DLBL[d.dow]}</span></div>`).join(""));
+  document.getElementById("homeChartTotal").textContent = rp(tot7);
+  const chip = document.getElementById("homeChartChip");
+  if(totPrev > 0){ const pct = Math.round((tot7 - totPrev) / totPrev * 100); chip.textContent = (pct >= 0 ? "+" : "") + pct + "% vs minggu lalu"; chip.classList.toggle("down", pct < 0); chip.style.display = ""; }
+  else chip.style.display = "none";
+  const low = DB.products.filter(p=>!p.noStock && p.stock <= DB.settings.lowStock).sort((a,b)=>a.stock-b.stock);
+  const t0ms = new Date().setHours(0,0,0,0);
+  const overdue = vt.filter(t=>txDebt(t) > 0 && t.due && t.due < t0ms).sort((a,b)=>a.due-b.due);
+  let ah = "";
+  if(low.length) ah += `<div class="hrow" data-hgo="${kasir ? "produk" : "insight"}"><span class="bar" style="background:#d97706"></span><div><div class="tt">Stok menipis: ${esc(low[0].name)}</div><div class="ss">sisa ${low[0].stock} • ${low.length} produk perlu restok</div></div><span class="chev">›</span></div>`;
+  if(overdue.length && !kasir){ const t = overdue[0]; ah += `<div class="hrow" data-hgo="piutang"><span class="bar" style="background:#dc2626"></span><div><div class="tt">Piutang lewat tempo: ${esc(t.custName || "Pelanggan")}</div><div class="ss">${rp(txDebt(t))} • lewat ${Math.floor((t0ms - t.due) / 86400000)} hari</div></div><span class="chev">›</span></div>`; }
+  if(!ah) ah = `<div class="ss" style="padding:8px 0; font-size:12.5px; color:var(--muted)">Semua aman — tidak ada yang perlu ditindak.</div>`;
+  setHTML(document.getElementById("homeAlerts"), ah);
+  const t0d = new Date(); t0d.setHours(0,0,0,0);
+  const agg = {};
+  vt.filter(t=>t.ts >= t0d.getTime()).forEach(t=>t.items.forEach(it=>{ const a = agg[it.productId] || (agg[it.productId] = {name: it.name, qty: 0, rev: 0}); a.qty += it.qty; a.rev += it.price * it.qty; }));
+  const top = Object.values(agg).sort((a,b)=>b.qty-a.qty).slice(0,3);
+  setHTML(document.getElementById("homeTop"), top.length ? top.map((a,i)=>`<div class="hrow"><span class="rk">${i+1}</span><div><div class="tt">${esc(a.name)}</div><div class="ss">${a.qty} terjual</div></div><span class="val">${rp(a.rev)}</span></div>`).join("") : `<div class="ss" style="padding:8px 0; font-size:12.5px; color:var(--muted)">Belum ada penjualan hari ini.</div>`);
+  const rec = [...vt].sort((a,b)=>b.ts-a.ts).slice(0,3);
+  setHTML(document.getElementById("homeRecent"), rec.length ? rec.map(t=>{ const d = new Date(t.ts); const jam = String(d.getHours()).padStart(2,"0") + "." + String(d.getMinutes()).padStart(2,"0"); return `<div class="hrow"><span class="tm">${jam}</span><span class="meta">${esc(t.pay)} • ${t.items.reduce((s,i)=>s+i.qty,0)} item</span><span class="val">${rp(t.total)}</span></div>`; }).join("") : `<div class="ss" style="padding:8px 0; font-size:12.5px; color:var(--muted)">Belum ada transaksi.</div>`);
+  document.getElementById("homeChartSec").style.display = kasir ? "none" : "";
+  document.getElementById("homeTopSec").style.display = kasir ? "none" : "";
+  document.getElementById("homeRecentSec").style.display = kasir ? "none" : "";
+  document.querySelectorAll(".home-short .home-tile").forEach(t => { t.style.display = (kasir && ["pelanggan","pengaturan"].includes(t.dataset.goto)) ? "none" : ""; });
+  const hb = document.getElementById("homeHoldBadge"); hb.textContent = DB.held.length; hb.style.display = DB.held.length ? "" : "none";
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
   const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail : "");
 }
+/* -71: kotak Beranda bisa diketuk -> menu penjelasannya */
+const HOME_DEST = { omzetHari:"laporan", omzetBulan:"laporan", labaHari:"laporan", trxHari:"riwayat", itemHari:"laporan", piutang:"piutang", stok:"insight", hutang:"pembelian", xpBulan:"pengeluaran" };
+function homeGo(k){ let d = HOME_DEST[k] || "laporan"; if(k === "stok" && roleMode === "kasir") d = "produk"; gotoPage(d); }
+document.getElementById("homeCards").addEventListener("click", e => { const c = e.target.closest("[data-hkey]"); if(c) homeGo(c.dataset.hkey); });
+document.querySelector(".homehero").addEventListener("click", e => { if(e.target.closest("#homeCfgBtn")) return; homeGo(homeEff(DB.settings.homeHero || "omzetHari", "omzetHari")); });
+document.getElementById("page-beranda").addEventListener("click", e => { const el = e.target.closest("[data-hgo]"); if(el) gotoPage(el.dataset.hgo); });
 /* ===== Pengeluaran operasional ===== */
 const XP_CATS = ["Gaji","Listrik","Air","Sewa","Transport","Kemasan","Internet","Perawatan","Lainnya"];
 function xpSum(list){ return list.reduce((s,e)=>s+(e.amt||0),0); }
