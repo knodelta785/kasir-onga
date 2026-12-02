@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-79";
+var APP_BUILD = "20261202-80";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -478,6 +478,10 @@ body[data-page="kasir"] .headsearch{display:flex}
 .cashchips .cnt{position:absolute; top:-9px; right:-7px; background:var(--accent); color:#fff; font-size:13px; font-weight:800; line-height:1; padding:5px 9px; border-radius:999px; box-shadow:0 3px 8px rgba(15,23,42,.3); pointer-events:none; z-index:2}
 /* ===== Desain premium (build 20261128-04) ===== */
 .btn{min-height:48px}
+#page-pengaturan .card{max-width:560px}
+#page-pengaturan .card + .card{margin-top:16px}
+#page-pengaturan .setactions{max-width:560px; margin-top:16px}
+#page-pengaturan .setactions + .card{margin-top:16px}
 .btn.sm{min-height:36px}
 .chips button{min-height:44px; padding:10px 16px}
 #menuBtn{width:48px; height:48px}
@@ -1187,13 +1191,13 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
 
   <section class="page" id="page-pengaturan">
     <h2>Pengaturan</h2>
-    <div class="card" style="max-width:560px">
+    <div class="card">
       <h3 style="margin-top:0">Profil Toko</h3>
       <label>Nama toko</label><input id="setShopName">
       <label>Alamat</label><input id="setShopAddr">
       <label>Nomor WhatsApp</label><input id="setShopWa">
       <label>Teks penutup struk</label><input id="setReceiptFooter">
-      <label>Jam operasional (untuk Peta Jam Ramai)</label>
+      <label>Jam operasional</label>
       <div style="display:flex; gap:8px; align-items:center">
         <select id="setOpenHour" style="flex:1"></select>
         <span class="muted">s.d.</span>
@@ -1207,7 +1211,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       </div>
       <input type="file" id="setLogoFile" accept="image/*" style="display:none">
     </div>
-    <div class="card" style="max-width:560px; margin-top:14px">
+    <div class="card">
       <h3 style="margin-top:0">Tampilan</h3>
       <label>Warna aksen</label>
       <div class="swatches">
@@ -1222,8 +1226,11 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
         <option value="#ea580c">Oranye</option>
         <option value="#9333ea">Ungu</option>
       </select>
-      <label>Peringatan stok menipis (≤)</label>
+      <label>Stok menipis bila sisa</label>
       <input id="setLowStock" type="number" min="0">
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Printer &amp; Struk</h3>
       <label>Printer Bluetooth</label>
       <div class="row">
         <select id="setBtPrinter" style="flex:1"><option value="">— Tidak memakai —</option></select>
@@ -1236,12 +1243,12 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <label style="display:flex; gap:8px; align-items:center; margin-top:10px"><input type="checkbox" id="setAutoPrint" style="width:auto; margin:0"> Cetak otomatis setelah bayar</label>
       <button class="btn block" id="btTestBtn" type="button" style="margin-top:8px">Tes Cetak Bluetooth</button>
       <p class="small muted" id="btNote" style="margin:6px 0 0">Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi).</p>
-      <div class="row" style="margin-top:16px">
+    </div>
+    <div class="row setactions">
         <button class="btn primary" id="saveSettings" style="flex:1">Simpan</button>
         <button class="btn" id="themeToggle2" style="flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Mode Terang / Gelap</button>
-      </div>
     </div>
-    <div class="card" style="max-width:560px; margin-top:14px">
+    <div class="card">
       <h3 style="margin-top:0">Mode Kasir</h3>
       <p class="small muted" style="margin:0 0 10px">Kasir hanya bisa jualan &amp; lihat produk.</p>
       <p class="small muted" id="pinStatus" style="margin:0 0 10px">PIN belum diatur.</p>
@@ -1250,12 +1257,12 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
         <button class="btn primary block" id="enterCashierBtn">Aktifkan Mode Kasir</button>
       </div>
     </div>
-    <div class="card" style="max-width:560px; margin-top:14px">
+    <div class="card">
       <h3 style="margin-top:0">Akun &amp; Keamanan</h3>
       <p class="small muted" style="margin:0 0 10px">Masuk sebagai <b id="setAccEmail">belum masuk</b></p>
       <button class="btn block" id="resetPwBtn">Ganti Password via Email</button>
     </div>
-    <div class="card" style="max-width:560px; margin-top:14px">
+    <div class="card">
       <h3 style="margin-top:0">Cadangan Data</h3>
       <p class="small muted" style="margin-top:0">Satu file berisi seluruh data toko.</p>
       <div class="row">
@@ -1264,7 +1271,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       </div>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
     </div>
-    <div class="card" style="max-width:560px; margin-top:14px">
+    <div class="card">
       <h3 style="margin-top:0">Zona Bahaya</h3>
       <p class="small muted" style="margin-top:0">Hapus semua data toko. Tidak bisa kembali.</p>
       <button class="btn red block" id="resetAll">Mulai dari Nol</button>
