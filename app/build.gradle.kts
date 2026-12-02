@@ -11,8 +11,8 @@ android {
         applicationId = "id.onga.kasir"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.1.8"
+        versionCode = 12
+        versionName = "1.2.0"
     }
 
     signingConfigs {

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-74";
+var APP_BUILD = "20261201-76";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -213,6 +213,8 @@ html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bot
 @media print{
   body.printing > *:not(#receiptPrint){display:none !important}
   body.printing #receiptPrint{position:static !important}
+  body.printing.paper80 #receiptPrint .receipt{width:72mm !important; max-width:72mm !important}
+  body.printing.paper58 #receiptPrint .receipt{width:48mm !important; max-width:48mm !important; font-size:11.5px; padding:8px}
 }
 @media screen{
   body.printing #receiptPrint{display:none}
@@ -1220,6 +1222,17 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       </select>
       <label>Peringatan stok menipis (≤)</label>
       <input id="setLowStock" type="number" min="0">
+      <label>Ukuran kertas struk</label>
+      <select id="setPaperMm"><option value="80">80 mm — printer kasir besar</option><option value="58">58 mm — printer kasir kecil</option></select>
+      <label>Printer Bluetooth</label>
+      <div class="row">
+        <select id="setBtPrinter" style="flex:1"><option value="">— Tidak memakai —</option></select>
+        <button class="btn" id="btRefreshBtn" type="button">↻ Muat</button>
+      </div>
+      <label>Logo di struk Bluetooth</label>
+      <select id="setBtLogo"><option value="teks">Teks saja (nama toko)</option><option value="gambar">Logo hitam-putih</option></select>
+      <button class="btn block" id="btTestBtn" type="button" style="margin-top:8px">Tes Cetak Bluetooth</button>
+      <p class="small muted" id="btNote" style="margin:6px 0 0">Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi).</p>
       <div class="row" style="margin-top:16px">
         <button class="btn primary" id="saveSettings" style="flex:1">Simpan</button>
         <button class="btn" id="themeToggle2" style="flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Mode Terang / Gelap</button>
@@ -3108,6 +3121,22 @@ document.getElementById("searchInput").addEventListener("input", ()=>{
   document.getElementById("prodGrid").scrollLeft = 0;
   renderKasir();
 });
+/* Mesin scan barcode (USB/Bluetooth, mode keyboard): alat mengetik barcode lalu
+   Enter -> produk langsung masuk keranjang & kolom bersih untuk scan berikutnya. */
+document.getElementById("searchInput").addEventListener("keydown", e=>{
+  if(e.key !== "Enter") return;
+  const q = e.target.value.trim(); if(!q) return;
+  const ql = q.toLowerCase();
+  const p = DB.products.find(x => (x.barcode && x.barcode === q) || (x.sku && x.sku.toLowerCase() === ql));
+  if(!p) return;
+  e.preventDefault();
+  if(p.stock <= 0 && !p.noStock){ dlgAlert("Stok " + p.name + " habis."); return; }
+  const line = cart.find(c=>c.productId===p.id);
+  if(line){ if(p.noStock || line.qty < p.stock) line.qty++; } else cart.push({productId: p.id, qty: 1});
+  e.target.value = "";
+  renderKasir();
+  e.target.focus();
+});
 document.getElementById("cartItems").addEventListener("click", e=>{
   const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), del = e.target.closest("[data-del]");
   const id = (inc||dec||del)?.dataset.inc || (inc||dec||del)?.dataset.dec || (inc||dec||del)?.dataset.del;
@@ -3245,23 +3274,6 @@ document.getElementById("payBtn").onclick = ()=>{
   renderKasir(); showReceipt(tx);
   playKaching(); buzz(80);
 };
-function receiptText(tx){
-  const s = DB.settings;
-  const lines = [s.shopName, s.shopAddr, "WA: "+s.shopWa, "--------------------------------",
-    new Date(tx.ts).toLocaleString("id-ID"), "--------------------------------"];
-  tx.items.forEach(it=>{ lines.push(it.name); lines.push(`  ${it.qty} x ${rp(it.price)} = ${rp(it.price*it.qty)}`); });
-  lines.push("--------------------------------", `Subtotal: ${rp(tx.subtotal)}`);
-  if(tx.discount) lines.push(`Diskon: -${rp(tx.discount)}`);
-  lines.push(`TOTAL: ${rp(tx.total)}`);
-  if(tx.custName) lines.push(`Pelanggan: ${tx.custName}`);
-  if(tx.pay==="Piutang"){
-    lines.push(`Dibayar: ${rp(txPaid(tx))}`, `Sisa piutang: ${rp(txDebt(tx))}`, `Jatuh tempo: ${tx.due||"-"}`);
-  } else {
-    lines.push(`${tx.pay}: ${rp(tx.cash)}`, `Kembalian: ${rp(tx.change)}`);
-  }
-  lines.push("--------------------------------", s.receiptFooter);
-  return lines.join("\n");
-}
 function showReceipt(tx){
   lastTx = tx;
   const s = DB.settings;
@@ -3285,29 +3297,158 @@ function showReceipt(tx){
 }
 function finishReceipt(){ closeModals(); cartSheet(false); gotoPage("beranda"); }
 let rpHome = null;
+function paperMm(){ return (DB.settings && DB.settings.paperMm === 58) ? 58 : 80; }
 function prepReceiptPrint(){
   const rp = document.getElementById("receiptPrint");
   if(!rp || rp.parentNode === document.body) return;
+  const mm = paperMm();
+  document.body.classList.toggle("paper58", mm === 58);
+  document.body.classList.toggle("paper80", mm === 80);
+  let pst = document.getElementById("ongaPageStyle");
+  if(!pst){ pst = document.createElement("style"); pst.id = "ongaPageStyle"; document.head.appendChild(pst); }
+  pst.textContent = "@page{size:" + mm + "mm auto; margin:0}";
   if(!rpHome) rpHome = { parent: rp.parentNode, next: rp.nextSibling };
   document.body.appendChild(rp);
   document.body.classList.add("printing");
 }
 function unprepReceiptPrint(){
   const rp = document.getElementById("receiptPrint");
-  document.body.classList.remove("printing");
+  document.body.classList.remove("printing", "paper58", "paper80");
   if(rp && rpHome && rp.parentNode === document.body){
     if(rpHome.next && rpHome.next.parentNode === rpHome.parent) rpHome.parent.insertBefore(rp, rpHome.next);
     else rpHome.parent.appendChild(rp);
   }
 }
 window.addEventListener("afterprint", unprepReceiptPrint);
-document.getElementById("printReceiptBtn").onclick = ()=>{
+/* ---------- printer Bluetooth (ESC/POS via bridge Android) ---------- */
+const BT_KEY = "kasir-onga-v1:btprinter";
+function btAddr(){ try{ return localStorage.getItem(BT_KEY) || ""; }catch(e){ return ""; } }
+function refreshBtList(){
+  const sel = document.getElementById("setBtPrinter"); if(!sel) return;
+  const note = document.getElementById("btNote");
+  if(!(window.OngaAndroid && window.OngaAndroid.btList)){ sel.innerHTML = '<option value="">Hanya di aplikasi Android</option>'; sel.disabled = true; return; }
+  sel.disabled = false;
+  if(document.body.dataset.page !== "pengaturan"){
+    const cur0 = btAddr();
+    sel.innerHTML = '<option value="">— Tidak memakai —</option>' + (cur0 ? `<option value="${esc(cur0)}" selected>Printer tersimpan (${esc(cur0)})</option>` : "");
+    return;
+  }
+  const r = window.OngaAndroid.btList();
+  if(r === "PERM"){ note.textContent = "Izin Bluetooth diminta — izinkan, lalu ketuk ↻ Muat."; return; }
+  if(r === "OFF"){ note.textContent = "Bluetooth HP mati — nyalakan dulu, lalu ketuk ↻ Muat."; return; }
+  let devs = []; try{ devs = JSON.parse(r || "[]"); }catch(e){}
+  const cur = btAddr();
+  sel.innerHTML = '<option value="">— Tidak memakai —</option>' + devs.map(d=>`<option value="${esc(d.address)}"${d.address===cur?" selected":""}>${esc(d.name)} (${esc(d.address)})</option>`).join("");
+  note.textContent = devs.length ? "Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi)." : "Belum ada perangkat terpasang. Pasangkan printer di pengaturan Bluetooth HP dulu.";
+}
+function receiptText(tx){
+  const st = DB.settings, W = paperMm() === 58 ? 32 : 48;
+  const rpT = n => "Rp" + Math.round(n || 0).toLocaleString("id-ID");
+  const ctr = t => { t = String(t == null ? "" : t); if(t.length >= W) return t.slice(0, W); return " ".repeat(Math.floor((W - t.length) / 2)) + t; };
+  const row = (l, r) => { l = String(l); r = String(r); if(l.length + r.length + 1 > W) l = l.slice(0, Math.max(0, W - r.length - 1)); return l + " ".repeat(Math.max(1, W - l.length - r.length)) + r; };
+  const line = "-".repeat(W), L = [];
+  L.push(ctr(st.shopName || "Toko"));
+  if(st.shopAddr) L.push(ctr(st.shopAddr));
+  if(st.shopWa) L.push(ctr("WA: " + st.shopWa));
+  L.push(line);
+  L.push(ctr(new Date(tx.ts).toLocaleString("id-ID")));
+  L.push(line);
+  tx.items.forEach(it => { L.push(String(it.name).slice(0, W)); L.push(row("  " + it.qty + " x " + rpT(it.price), rpT(it.price * it.qty))); });
+  L.push(line);
+  L.push(row("Subtotal", rpT(tx.subtotal)));
+  if(tx.discount) L.push(row("Diskon", "-" + rpT(tx.discount)));
+  L.push(row("TOTAL", rpT(tx.total)));
+  if(tx.custName) L.push(row("Pelanggan", tx.custName));
+  L.push(row(tx.pay, rpT(tx.cash)));
+  if(tx.pay === "Piutang"){ L.push(row("Sisa piutang", rpT(txDebt(tx)))); L.push(row("Jatuh tempo", tx.due || "-")); }
+  else L.push(row("Kembalian", rpT(tx.change)));
+  L.push(line);
+  L.push(ctr(st.receiptFooter || ""));
+  return L.join("\n");
+}
+/* Logo toko -> gambar raster hitam-putih (ESC/POS GS v 0) untuk printer termal:
+   piksel gelap jadi hitam (titik cetak), piksel terang jadi putih (kosong). */
+function logoToRaster(mm){
+  return new Promise(res=>{
+    const src = DB.settings && DB.settings.logo;
+    if(!src){ res(null); return; }
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        const maxW = mm === 58 ? 256 : 384, maxH = 300;
+        let w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+        const sc = Math.min(1, maxW / w, maxH / h);
+        w = Math.max(1, Math.round(w * sc)); h = Math.max(1, Math.round(h * sc));
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d", { willReadFrequently: true });
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h);
+        cx.drawImage(img, 0, 0, w, h);
+        const d = cx.getImageData(0, 0, w, h).data;
+        const wb = Math.ceil(w / 8), out = [0x1D, 0x76, 0x30, 0x00, wb & 255, (wb >> 8) & 255, h & 255, (h >> 8) & 255];
+        for(let y = 0; y < h; y++) for(let bx = 0; bx < wb; bx++){
+          let byte = 0;
+          for(let bit = 0; bit < 8; bit++){
+            const x = bx * 8 + bit;
+            if(x < w){
+              const i = (y * w + x) * 4;
+              if(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 160) byte |= (1 << (7 - bit));
+            }
+          }
+          out.push(byte);
+        }
+        res(out);
+      }catch(e){ res(null); }
+    };
+    img.onerror = ()=>res(null);
+    img.src = src;
+  });
+}
+async function btPayload(tx){
+  const ras = await logoToRaster(paperMm());
+  if(!ras) return null;
+  const enc = new TextEncoder();
+  const all = [0x1B, 0x40, 0x1B, 0x61, 0x01].concat(ras, [0x0A, 0x1B, 0x61, 0x00],
+    Array.from(enc.encode(receiptText(tx).replace(/\n/g, "\r\n"))),
+    [0x0D, 0x0A, 0x0D, 0x0A, 0x0D, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
+  let bin = "";
+  for(let i = 0; i < all.length; i += 8192) bin += String.fromCharCode.apply(null, all.slice(i, i + 8192));
+  return btoa(bin);
+}
+let btBusy = false, btPendingKind = "", btBusyTimer = null;
+function btBegin(kind){
+  if(btBusy) return false;
+  btBusy = true; btPendingKind = kind;
+  clearTimeout(btBusyTimer);
+  btBusyTimer = setTimeout(()=>{ btBusy = false; btPendingKind = ""; }, 20000); // pengaman bila hasil tak pernah tiba
+  return true;
+}
+window.onBtResult = (ok, msg)=>{
+  const kind = btPendingKind;
+  btBusy = false; btPendingKind = ""; clearTimeout(btBusyTimer);
+  if(kind === "test"){ dlgAlert(ok ? "Tes cetak terkirim ke printer Bluetooth." : "Tes cetak gagal: " + msg); return; }
+  if(ok){ finishReceipt(); }
+  else { dlgAlert("Printer Bluetooth gagal: " + msg + ". Struk dicetak lewat cara biasa."); systemPrintReceipt(); }
+};
+function systemPrintReceipt(){
   prepReceiptPrint();
-  if(window.OngaAndroid && window.OngaAndroid.print){ window.OngaAndroid.print(); }
+  if(window.OngaAndroid && window.OngaAndroid.printSized){ window.OngaAndroid.printSized(paperMm()); }
+  else if(window.OngaAndroid && window.OngaAndroid.print){ window.OngaAndroid.print(); }
   else window.print();
   const txAtPrint = lastTx; // jeda agar cetakan sempat diambil dari struk yang masih tampil
   setTimeout(()=>{ if(lastTx === txAtPrint && document.getElementById("receiptModal").classList.contains("open")) finishReceipt(); }, 1200);
   setTimeout(unprepReceiptPrint, 4000); // jaring pengaman bila afterprint tidak terpicu (WebView Android)
+}
+document.getElementById("printReceiptBtn").onclick = async ()=>{
+  const addr = btAddr();
+  if(addr && lastTx && window.OngaAndroid && window.OngaAndroid.btPrint){
+    if(!btBegin("receipt")) return; // cegah ketuk ganda -> struk dobel
+    if((DB.settings.btLogoMode || "gambar") === "gambar" && DB.settings.logo && window.OngaAndroid.btPrintData){
+      const payload = await btPayload(lastTx);
+      if(payload){ window.OngaAndroid.btPrintData(addr, payload); return; }
+    }
+    window.OngaAndroid.btPrint(addr, receiptText(lastTx)); return;
+  }
+  systemPrintReceipt();
 };
 document.getElementById("waReceiptBtn").onclick = ()=>{
   if(!lastTx) return;
@@ -4957,6 +5098,9 @@ function syncSettingsForm(){
   chSel.value = s.closeHour == null ? "" : String(s.closeHour);
   syncSwatches();
   document.getElementById("setLowStock").value = s.lowStock;
+  document.getElementById("setPaperMm").value = String(s.paperMm || 80);
+  document.getElementById("setBtLogo").value = s.btLogoMode || "gambar";
+  refreshBtList();
   logoSync();
 }
 document.getElementById("saveSettings").onclick = ()=>{
@@ -4970,6 +5114,8 @@ document.getElementById("saveSettings").onclick = ()=>{
   s.openHour = ohV === "" ? null : parseInt(ohV);
   s.closeHour = chV === "" ? null : parseInt(chV);
   s.lowStock = parseInt(document.getElementById("setLowStock").value)||0;
+  s.paperMm = parseInt(document.getElementById("setPaperMm").value)||80;
+  s.btLogoMode = document.getElementById("setBtLogo").value === "gambar" ? "gambar" : "teks";
   save(); applyTheme(); dlgAlert("Pengaturan tersimpan.");
 };
 document.getElementById("themeToggle2").onclick = toggleTheme;
@@ -5073,6 +5219,16 @@ document.querySelectorAll(".swatch").forEach(s=>s.addEventListener("click", ()=>
 const saveBarEl = document.getElementById("saveBar");
 document.getElementById("page-pengaturan").addEventListener("input", ()=>{ if(saveBarEl) saveBarEl.classList.add("show"); });
 document.getElementById("saveBarBtn").addEventListener("click", ()=>{ document.getElementById("saveSettings").click(); });
+document.getElementById("setBtPrinter").addEventListener("change", e=>{ try{ if(e.target.value) localStorage.setItem(BT_KEY, e.target.value); else localStorage.removeItem(BT_KEY); }catch(err){} });
+document.getElementById("btRefreshBtn").addEventListener("click", refreshBtList);
+document.getElementById("btTestBtn").addEventListener("click", ()=>{
+  const addr = btAddr();
+  if(!addr){ dlgAlert("Pilih printer Bluetooth dulu."); return; }
+  if(!(window.OngaAndroid && window.OngaAndroid.btPrint)){ dlgAlert("Tes cetak hanya di aplikasi Android."); return; }
+  if(!btBegin("test")) return;
+  const W = paperMm() === 58 ? 32 : 48;
+  window.OngaAndroid.btPrint(addr, (DB.settings.shopName || "Toko") + "\nTES CETAK\nKasir Onga\n" + "-".repeat(W));
+});
 document.getElementById("saveSettings").addEventListener("click", ()=>{ if(saveBarEl) saveBarEl.classList.remove("show"); });
 /* ----- menu akun: langganan & ganti password ----- */
 document.getElementById("amSubRow").addEventListener("click", ()=>{ closeModals(); gotoPage("langganan"); });
@@ -5302,7 +5458,7 @@ document.getElementById("xpList").addEventListener("click", e=>{
   if(eb) openXpForm(eb.dataset.xedit);
   if(db){ const id = db.dataset.xdel; ownerGate("Hapus pengeluaran ini?").then(ok=>{ if(!ok) return; DB.expenses = (DB.expenses||[]).filter(x=>String(x.id)!==String(id)); save(); renderPengeluaran(); renderLaporan(); }); }
 });
-const PAGE_RENDER = {beranda:renderBeranda, kasir:renderKasir, produk:renderProduk, riwayat:renderRiwayat, laporan:renderLaporan, analisa:renderAnalisa, insight:renderInsight, pelanggan:renderPelanggan, piutang:renderPiutang, supplier:renderSupplier, pembelian:renderPembelian, pengeluaran:renderPengeluaran};
+const PAGE_RENDER = {beranda:renderBeranda, kasir:renderKasir, produk:renderProduk, riwayat:renderRiwayat, laporan:renderLaporan, analisa:renderAnalisa, insight:renderInsight, pelanggan:renderPelanggan, piutang:renderPiutang, supplier:renderSupplier, pembelian:renderPembelian, pengeluaran:renderPengeluaran, pengaturan:()=>{ syncSettingsForm(); }};
 const dirtyPages = new Set(Object.keys(PAGE_RENDER));
 function renderAll(){
   const cur = document.body.dataset.page || "beranda";

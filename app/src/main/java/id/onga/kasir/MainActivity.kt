@@ -1,6 +1,12 @@
 package id.onga.kasir
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.content.pm.PackageManager
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -26,7 +32,6 @@ import java.io.File
 import java.io.FileOutputStream
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -68,7 +73,110 @@ class MainActivity : AppCompatActivity() {
     inner class PrintBridge(private val context: Context) {
         @JavascriptInterface
         fun print() {
-            (context as? Activity)?.runOnUiThread { printCurrentPage() }
+            (context as? Activity)?.runOnUiThread { printCurrentPage(80) }
+        }
+
+        /** Dipanggil dari JavaScript: window.OngaAndroid.printSized(58|80) — kertas struk termal. */
+        @JavascriptInterface
+        fun printSized(mm: Int) {
+            (context as? Activity)?.runOnUiThread { printCurrentPage(if (mm == 58) 58 else 80) }
+        }
+
+        /** Daftar printer/perangkat Bluetooth yang SUDAH terpasang (bonded) di HP.
+         *  Mengembalikan JSON [{name,address}], atau "PERM" (izin belum ada) / "OFF" (BT mati). */
+        @JavascriptInterface
+        fun btList(): String {
+            if (Build.VERSION.SDK_INT >= 31 &&
+                context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                (context as? Activity)?.runOnUiThread {
+                    (context as? Activity)?.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 771)
+                }
+                return "PERM"
+            }
+            val adapter = BluetoothAdapter.getDefaultAdapter() ?: return "[]"
+            if (!adapter.isEnabled) return "OFF"
+            val arr = JSONArray()
+            try {
+                for (d in adapter.bondedDevices) {
+                    val o = JSONObject()
+                    o.put("name", d.name ?: "Perangkat")
+                    o.put("address", d.address)
+                    arr.put(o)
+                }
+            } catch (e: SecurityException) { return "PERM" }
+            return arr.toString()
+        }
+
+        /** Kirim byte ESC/POS ke printer Bluetooth (utas latar). Hasil -> window.onBtResult.
+         *  Anti dobel: error SETELAH data terkirim tetap dilaporkan sukses agar web
+         *  tidak mencetak ulang lewat jalur sistem (struk menumpuk). */
+        private fun btSend(address: String, bytes: ByteArray) {
+            Thread {
+                var ok = false
+                var msg = "Printer tidak merespons"
+                var dataSent = false
+                var socket: android.bluetooth.BluetoothSocket? = null
+                try {
+                    if (Build.VERSION.SDK_INT >= 31 &&
+                        context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                        msg = "Izin Bluetooth belum diberikan"
+                    } else {
+                        val adapter = BluetoothAdapter.getDefaultAdapter()
+                        if (adapter == null || !adapter.isEnabled) {
+                            msg = "Bluetooth HP mati"
+                        } else {
+                            val device = adapter.getRemoteDevice(address)
+                            adapter.cancelDiscovery()
+                            val sock = device.createRfcommSocketToServiceRecord(
+                                UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
+                            socket = sock
+                            sock.connect()
+                            val out = sock.outputStream
+                            out.write(bytes)
+                            out.flush()
+                            dataSent = true
+                            Thread.sleep(400)
+                            out.close()
+                            ok = true
+                            msg = "Tercetak"
+                        }
+                    }
+                } catch (e: Exception) {
+                    if (dataSent) { ok = true; msg = "Tercetak" }
+                    else msg = "Gagal: " + (e.message ?: "tidak terhubung")
+                } finally {
+                    try { socket?.close() } catch (e: Exception) { }
+                }
+                val safeMsg = msg.replace("'", " ").replace("\n", " ").take(90)
+                (context as? Activity)?.runOnUiThread {
+                    webView.evaluateJavascript("window.onBtResult && window.onBtResult($ok, '$safeMsg')", null)
+                }
+            }.start()
+        }
+
+        /** Cetak teks struk langsung ke printer termal Bluetooth (ESC/POS, SPP). */
+        @JavascriptInterface
+        fun btPrint(address: String, text: String) {
+            val body = text.replace("\n", "\r\n").toByteArray(Charsets.UTF_8)
+            val bytes = byteArrayOf(0x1B, 0x40) + body +
+                "\r\n\r\n\r\n".toByteArray(Charsets.US_ASCII) +
+                byteArrayOf(0x1D, 0x56, 0x42, 0x00)
+            btSend(address, bytes)
+        }
+
+        /** Cetak payload ESC/POS mentah (Base64) — dipakai bila struk berisi gambar
+         *  logo raster hitam-putih yang disusun JavaScript. */
+        @JavascriptInterface
+        fun btPrintData(address: String, base64: String) {
+            val bytes = try { android.util.Base64.decode(base64, android.util.Base64.DEFAULT) }
+                catch (e: Exception) { ByteArray(0) }
+            if (bytes.isEmpty()) {
+                (context as? Activity)?.runOnUiThread {
+                    webView.evaluateJavascript("window.onBtResult && window.onBtResult(false, 'Data cetak kosong')", null)
+                }
+                return
+            }
+            btSend(address, bytes)
         }
 
         /** Dipanggil dari JavaScript: window.OngaAndroid.shareImage(dataUrlJpeg, namaFile) */
@@ -258,15 +366,19 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun printCurrentPage() {
+    private fun printCurrentPage(mm: Int) {
         val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
         val jobName = "${AppConfig.APP_TITLE} - struk"
         val adapter = webView.createPrintDocumentAdapter(jobName)
+        // Kertas gulung printer kasir: lebar 58/80 mm, tinggi 297 mm, tanpa margin.
+        val widthMils = if (mm == 58) 2283 else 3149
+        val mediaSize = PrintAttributes.MediaSize("ONGA_TERMAL_$mm", "Struk ${mm}mm", widthMils, 11693)
         printManager.print(
             jobName,
             adapter,
             PrintAttributes.Builder()
-                .setMediaSize(PrintAttributes.MediaSize.ISO_A5)
+                .setMediaSize(mediaSize)
+                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                 .build()
         )
     }
