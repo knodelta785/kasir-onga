@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-78";
+var APP_BUILD = "20261201-79";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1224,15 +1224,16 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       </select>
       <label>Peringatan stok menipis (≤)</label>
       <input id="setLowStock" type="number" min="0">
-      <label>Ukuran kertas struk</label>
-      <select id="setPaperMm"><option value="58">58 mm — printer kasir kecil</option><option value="80">80 mm — printer kasir besar</option></select>
       <label>Printer Bluetooth</label>
       <div class="row">
         <select id="setBtPrinter" style="flex:1"><option value="">— Tidak memakai —</option></select>
         <button class="btn" id="btRefreshBtn" type="button">↻ Muat</button>
       </div>
+      <label>Ukuran kertas struk</label>
+      <select id="setPaperMm"><option value="58">58 mm — printer kasir kecil</option><option value="80">80 mm — printer kasir besar</option></select>
       <label>Logo di struk Bluetooth</label>
       <select id="setBtLogo"><option value="teks">Teks saja (nama toko)</option><option value="gambar">Logo hitam-putih</option></select>
+      <label style="display:flex; gap:8px; align-items:center; margin-top:10px"><input type="checkbox" id="setAutoPrint" style="width:auto; margin:0"> Cetak otomatis setelah bayar</label>
       <button class="btn block" id="btTestBtn" type="button" style="margin-top:8px">Tes Cetak Bluetooth</button>
       <p class="small muted" id="btNote" style="margin:6px 0 0">Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi).</p>
       <div class="row" style="margin-top:16px">
@@ -3284,6 +3285,7 @@ document.getElementById("payBtn").onclick = ()=>{
   cart=[]; cartCust=null; syncCustBtn();
   document.getElementById("discountInput").value=""; document.getElementById("cashInput").value=""; document.getElementById("debtPaid").value=""; cashResetCounts();
   renderKasir(); showReceipt(tx);
+  if(DB.settings.autoPrint !== false) printLastReceipt(true);
   playKaching(); buzz(80);
 };
 function showReceipt(tx){
@@ -3338,7 +3340,12 @@ function btAddr(){ try{ return localStorage.getItem(BT_KEY) || ""; }catch(e){ re
 function refreshBtList(){
   const sel = document.getElementById("setBtPrinter"); if(!sel) return;
   const note = document.getElementById("btNote");
-  if(!(window.OngaAndroid && window.OngaAndroid.btList)){ sel.innerHTML = '<option value="">Hanya di aplikasi Android</option>'; sel.disabled = true; return; }
+  if(!(window.OngaAndroid && window.OngaAndroid.btList)){
+    sel.innerHTML = '<option value="">' + (window.OngaAndroid ? "Perbarui APK untuk cetak Bluetooth" : "Hanya di aplikasi Android") + '</option>';
+    sel.disabled = true;
+    if(window.OngaAndroid) note.textContent = "APK versi lama — perbarui aplikasi agar bisa memilih printer Bluetooth.";
+    return;
+  }
   sel.disabled = false;
   if(document.body.dataset.page !== "pengaturan"){
     const cur0 = btAddr();
@@ -3351,7 +3358,8 @@ function refreshBtList(){
   let devs = []; try{ devs = JSON.parse(r || "[]"); }catch(e){}
   const cur = btAddr();
   sel.innerHTML = '<option value="">— Tidak memakai —</option>' + devs.map(d=>`<option value="${esc(d.address)}"${d.address===cur?" selected":""}>${esc(d.name)} (${esc(d.address)})</option>`).join("");
-  note.textContent = devs.length ? "Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi)." : "Belum ada perangkat terpasang. Pasangkan printer di pengaturan Bluetooth HP dulu.";
+  let ready = ""; try{ ready = localStorage.getItem(BT_KEY + ":ready") || ""; }catch(e){}
+  note.textContent = (cur && ready === cur) ? "Printer siap dipakai." : (devs.length ? "Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi)." : "Belum ada perangkat terpasang. Pasangkan printer di pengaturan Bluetooth HP dulu.");
 }
 function receiptText(tx){
   const st = DB.settings, W = paperMm() === 58 ? 32 : 48;
@@ -3365,7 +3373,8 @@ function receiptText(tx){
   L.push(line);
   L.push(ctr(new Date(tx.ts).toLocaleString("id-ID")));
   L.push(line);
-  tx.items.forEach(it => { L.push(String(it.name).slice(0, W)); L.push(row("  " + it.qty + " x " + rpT(it.price), rpT(it.price * it.qty))); });
+  const wrap = t => { t = String(t == null ? "" : t); const out = []; while(t.length > W){ let cut = t.lastIndexOf(" ", W); if(cut < 1) cut = W; out.push(t.slice(0, cut)); t = t.slice(cut).trim(); } if(t) out.push(t); return out; };
+  tx.items.forEach(it => { wrap(it.name).forEach(l => L.push(l)); L.push(row("  " + it.qty + " x " + rpT(it.price), rpT(it.price * it.qty))); });
   L.push(line);
   L.push(row("Subtotal", rpT(tx.subtotal)));
   if(tx.discount) L.push(row("Diskon", "-" + rpT(tx.discount)));
@@ -3427,17 +3436,36 @@ async function btPayload(tx){
   return btoa(bin);
 }
 let btBusy = false, btPendingKind = "", btBusyTimer = null;
+const btBtnLabels = {};
+function btUiBusy(on){
+  ["printReceiptBtn", "btTestBtn"].forEach(id=>{
+    const b = document.getElementById(id); if(!b) return;
+    if(on){ if(btBtnLabels[id] === undefined) btBtnLabels[id] = b.textContent; b.disabled = true; b.textContent = "Mencetak…"; }
+    else { b.disabled = false; if(btBtnLabels[id] !== undefined) b.textContent = btBtnLabels[id]; }
+  });
+}
 function btBegin(kind){
   if(btBusy) return false;
   btBusy = true; btPendingKind = kind;
   clearTimeout(btBusyTimer);
-  btBusyTimer = setTimeout(()=>{ btBusy = false; btPendingKind = ""; }, 20000); // pengaman bila hasil tak pernah tiba
+  btBusyTimer = setTimeout(()=>{ btBusy = false; btPendingKind = ""; btUiBusy(false); }, 45000); // pengaman bila hasil tak pernah tiba
+  btUiBusy(true);
   return true;
 }
-window.onBtResult = (ok, msg)=>{
+function btEnd(){
   const kind = btPendingKind;
-  btBusy = false; btPendingKind = ""; clearTimeout(btBusyTimer);
-  if(kind === "test"){ dlgAlert(ok ? "Tes cetak terkirim ke printer Bluetooth." : "Tes cetak gagal: " + msg); return; }
+  btBusy = false; btPendingKind = ""; clearTimeout(btBusyTimer); btUiBusy(false);
+  return kind;
+}
+function markBtReady(){
+  try{ localStorage.setItem(BT_KEY + ":ready", btAddr() || ""); }catch(e){}
+  const n = document.getElementById("btNote"); if(n) n.textContent = "Printer siap dipakai.";
+}
+window.onBtResult = (ok, msg)=>{
+  const kind = btEnd();
+  if(!kind) return; // hasil telat setelah pengaman waktu: abaikan, jangan sampai mencetak ulang
+  if(kind === "test"){ if(ok){ markBtReady(); dlgAlert("Tes cetak terkirim. Printer siap dipakai."); } else dlgAlert("Tes cetak gagal: " + msg); return; }
+  if(kind === "auto"){ if(!ok) dlgAlert("Cetak otomatis gagal: " + msg + ". Ketuk Cetak Struk untuk mencoba lagi."); return; }
   if(ok){ finishReceipt(); }
   else { dlgAlert("Printer Bluetooth gagal: " + msg + ". Struk dicetak lewat cara biasa."); systemPrintReceipt(); }
 };
@@ -3450,18 +3478,34 @@ function systemPrintReceipt(){
   setTimeout(()=>{ if(lastTx === txAtPrint && document.getElementById("receiptModal").classList.contains("open")) finishReceipt(); }, 1200);
   setTimeout(unprepReceiptPrint, 4000); // jaring pengaman bila afterprint tidak terpicu (WebView Android)
 }
-document.getElementById("printReceiptBtn").onclick = async ()=>{
+/* Cetak struk ala Kasir Pintar: printer terpilih -> langsung ke printer termal.
+   Belum ada printer -> DITANYAKAN (tidak diam-diam lari ke print sistem). */
+async function printLastReceipt(auto){
+  if(!lastTx) return;
   const addr = btAddr();
-  if(addr && lastTx && window.OngaAndroid && window.OngaAndroid.btPrint){
-    if(!btBegin("receipt")) return; // cegah ketuk ganda -> struk dobel
+  const inApp = !!window.OngaAndroid;
+  const hasBt = !!(inApp && window.OngaAndroid.btPrint);
+  if(addr && hasBt){
+    if(!btBegin(auto ? "auto" : "receipt")) return; // cegah ketuk ganda -> struk dobel
     if((DB.settings.btLogoMode || "gambar") === "gambar" && DB.settings.logo && window.OngaAndroid.btPrintData){
       const payload = await btPayload(lastTx);
       if(payload){ window.OngaAndroid.btPrintData(addr, payload); return; }
     }
     window.OngaAndroid.btPrint(addr, receiptText(lastTx)); return;
   }
+  if(auto) return; // cetak otomatis hanya lewat Bluetooth; tanpa printer tidak mengganggu kasir
+  if(inApp && !hasBt){
+    await dlgAlert("APK versi lama belum mendukung cetak Bluetooth. Perbarui aplikasi, lalu pilih printer di Pengaturan. Struk dicetak lewat cara biasa.");
+    systemPrintReceipt(); return;
+  }
+  if(inApp && !addr){
+    const go = await dlgShow("Printer Bluetooth belum dipilih. Pilih dulu di Pengaturan agar struk langsung tercetak di printer kasir.", "Ke Pengaturan", "Cetak Biasa");
+    if(go){ closeModals(); gotoPage("pengaturan"); return; }
+    systemPrintReceipt(); return;
+  }
   systemPrintReceipt();
-};
+}
+document.getElementById("printReceiptBtn").onclick = ()=>printLastReceipt(false);
 document.getElementById("waReceiptBtn").onclick = ()=>{
   if(!lastTx) return;
   shareReceiptJpg(lastTx);
@@ -4248,7 +4292,7 @@ function renderRiwayat(){
         ${tx.edited?`<span class="badge">DIEDIT</span>`:""}
         <span class="spacer"></span>
         <b>${rp(tx.total)}</b>
-        ${tx.voided?`<button class="btn sm" data-resume-tx="${tx.id}">✏️ Lanjutkan</button>`:`<button class="btn sm red" data-void="${tx.id}">Batalkan</button>`}
+        ${tx.voided?`<button class="btn sm" data-resume-tx="${tx.id}">✏️ Lanjutkan</button>`:`<button class="btn sm" data-reprint="${tx.id}">🖨 Cetak</button><button class="btn sm red" data-void="${tx.id}">Batalkan</button>`}
       </div>
       <div class="small muted" style="margin-top:6px">${tx.items.map(it=>`${esc(it.name)} ×${it.qty}`).join(" • ")}</div>
     </div>`).join("") : `<div class="empty card">Belum ada transaksi.</div>`;
@@ -4268,6 +4312,8 @@ async function resumeVoidTx(tx){
   if(skipped) dlgAlert(skipped + " produk sudah dihapus dan tidak ikut dimasukkan.");
 }
 document.getElementById("txList").addEventListener("click", async e=>{
+  const rb = e.target.closest("[data-reprint]");
+  if(rb){ const tx = DB.transactions.find(t=>t.id===rb.dataset.reprint); if(tx){ lastTx = tx; showReceipt(tx); } return; }
   const r = e.target.closest("[data-resume-tx]");
   if(r){ const tx = DB.transactions.find(t=>t.id===r.dataset.resumeTx); if(tx) resumeVoidTx(tx); return; }
   const v = e.target.closest("[data-void]"); if(!v) return;
@@ -5113,6 +5159,7 @@ function syncSettingsForm(){
   document.getElementById("setLowStock").value = s.lowStock;
   document.getElementById("setPaperMm").value = String(s.paperMm || 58);
   document.getElementById("setBtLogo").value = s.btLogoMode || "gambar";
+  document.getElementById("setAutoPrint").checked = s.autoPrint !== false;
   refreshBtList();
   logoSync();
 }
@@ -5129,6 +5176,7 @@ document.getElementById("saveSettings").onclick = ()=>{
   s.lowStock = parseInt(document.getElementById("setLowStock").value)||0;
   s.paperMm = parseInt(document.getElementById("setPaperMm").value)||58;
   s.btLogoMode = document.getElementById("setBtLogo").value === "gambar" ? "gambar" : "teks";
+  s.autoPrint = document.getElementById("setAutoPrint").checked;
   save(); applyTheme(); dlgAlert("Pengaturan tersimpan.");
 };
 document.getElementById("themeToggle2").onclick = toggleTheme;
@@ -5234,11 +5282,23 @@ document.getElementById("page-pengaturan").addEventListener("input", ()=>{ if(sa
 document.getElementById("saveBarBtn").addEventListener("click", ()=>{ document.getElementById("saveSettings").click(); });
 document.getElementById("setBtPrinter").addEventListener("change", e=>{ try{ if(e.target.value) localStorage.setItem(BT_KEY, e.target.value); else localStorage.removeItem(BT_KEY); }catch(err){} });
 document.getElementById("btRefreshBtn").addEventListener("click", refreshBtList);
-document.getElementById("btTestBtn").addEventListener("click", ()=>{
+document.getElementById("btTestBtn").addEventListener("click", async ()=>{
   const addr = btAddr();
   if(!addr){ dlgAlert("Pilih printer Bluetooth dulu."); return; }
-  if(!(window.OngaAndroid && window.OngaAndroid.btPrint)){ dlgAlert("Tes cetak hanya di aplikasi Android."); return; }
+  if(!(window.OngaAndroid && window.OngaAndroid.btPrint)){ dlgAlert(window.OngaAndroid ? "APK versi lama belum mendukung cetak Bluetooth. Perbarui aplikasi dulu." : "Tes cetak hanya di aplikasi Android."); return; }
   if(!btBegin("test")) return;
+  if((DB.settings.btLogoMode || "gambar") === "gambar" && DB.settings.logo && window.OngaAndroid.btPrintData){
+    const ras = await logoToRaster(paperMm());
+    if(ras){
+      const enc = new TextEncoder();
+      const txt = "\nTES CETAK\n" + (DB.settings.shopName || "Toko") + "\nKertas " + paperMm() + " mm\n";
+      const all = [0x1B, 0x40, 0x1B, 0x61, 0x01].concat(ras, [0x0A, 0x1B, 0x61, 0x01],
+        Array.from(enc.encode(txt.replace(/\n/g, "\r\n"))),
+        [0x0D, 0x0A, 0x0D, 0x0A, 0x1D, 0x56, 0x42, 0x00]);
+      let bin = ""; for(let i = 0; i < all.length; i += 8192) bin += String.fromCharCode.apply(null, all.slice(i, i + 8192));
+      window.OngaAndroid.btPrintData(addr, btoa(bin)); return;
+    }
+  }
   const W = paperMm() === 58 ? 32 : 48;
   window.OngaAndroid.btPrint(addr, (DB.settings.shopName || "Toko") + "\nTES CETAK\nKasir Onga\n" + "-".repeat(W));
 });

@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
         /** Dipanggil dari JavaScript: window.OngaAndroid.printSized(58|80) — kertas struk termal. */
         @JavascriptInterface
         fun printSized(mm: Int) {
-            (context as? Activity)?.runOnUiThread { printCurrentPage(if (mm == 58) 58 else 80) }
+            (context as? Activity)?.runOnUiThread { printCurrentPage(if (mm == 80) 80 else 58) }
         }
 
         /** Daftar printer/perangkat Bluetooth yang SUDAH terpasang (bonded) di HP.
@@ -130,6 +130,9 @@ class MainActivity : AppCompatActivity() {
                             val sock = device.createRfcommSocketToServiceRecord(
                                 UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
                             socket = sock
+                            // Pengaman: paksa tutup soket setelah 25 dtk agar connect()
+                            // tidak menggantung tanpa batas saat printer mati/jauh.
+                            Thread { try { Thread.sleep(25000); if (socket?.isConnected != true) socket?.close() } catch (e: Exception) { } }.start()
                             sock.connect()
                             val out = sock.outputStream
                             out.write(bytes)
@@ -309,6 +312,13 @@ class MainActivity : AppCompatActivity() {
             webView.loadUrl(AppConfig.WEB_APP_URL)
         }
         checkForUpdate()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 771 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            webView.evaluateJavascript("if(window.refreshBtList) refreshBtList();", null)
+        }
     }
 
     override fun onResume() {
