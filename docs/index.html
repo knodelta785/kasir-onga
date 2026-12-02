@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-73";
+var APP_BUILD = "20261201-74";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -935,7 +935,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <div class="hh-sub" id="homeSub">0 transaksi hari ini</div>
     </div>
     <div class="home-cards" id="homeCards"></div>
-    <div class="hsec" id="homeChartSec" data-hgo="laporan">
+    <div class="hsec" id="homeChartSec" data-hgo="laporan" data-hsc="lapHero">
       <div class="hsec-head"><h3>Omzet 7 Hari Terakhir</h3><span class="hchip" id="homeChartChip"></span></div>
       <div class="hsec-total" id="homeChartTotal">Rp0</div>
       <div class="hbars" id="homeChart"></div>
@@ -944,7 +944,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <div class="hsec-head"><h3>Perlu Perhatian</h3></div>
       <div id="homeAlerts"></div>
     </div>
-    <div class="hsec" id="homeTopSec" data-hgo="analisa">
+    <div class="hsec" id="homeTopSec" data-hgo="analisa" data-hsc="anaTopCard">
       <div class="hsec-head"><h3>Terlaris Hari Ini</h3><span class="hchev">›</span></div>
       <div id="homeTop"></div>
     </div>
@@ -1125,7 +1125,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <button class="btn primary" id="repApply" style="align-self:flex-end">Tampilkan</button>
       <button class="btn" id="repCsv" style="align-self:flex-end">⬇ Ekspor CSV</button>
     </div>
-    <div class="rep-hero">
+    <div class="rep-hero" id="lapHero">
       <div class="hlab">Total Omzet</div>
       <div class="hval" id="repHeroOmzet">Rp0</div>
       <span class="gchip flat" id="repHeroGrowth">—</span>
@@ -1136,7 +1136,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <div class="statgrid" style="margin-top:12px" id="repStats"></div>
     <div class="card insight" style="margin-top:12px"><h3 style="margin-top:0">💡 Insight Pemilik</h3><div id="repInsights"></div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); margin-top:12px">
-      <div class="card"><h3 style="margin-top:0">Laba Rugi</h3><div id="repPL"></div></div>
+      <div class="card" id="lapLaba"><h3 style="margin-top:0">Laba Rugi</h3><div id="repPL"></div></div>
       <div class="card"><h3 style="margin-top:0">Arus Kas Masuk</h3><div id="repCash"></div></div>
       <div class="card"><h3 style="margin-top:0">Piutang</h3><div id="repDebt"></div></div>
       <div class="card"><h3 style="margin-top:0">Pembelian</h3><div id="repPur"></div></div>
@@ -1146,7 +1146,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <div class="card"><h3 style="margin-top:0">Per Metode Pembayaran</h3><div id="repByPay"></div></div>
       <div class="card"><h3 style="margin-top:0">Per Kategori</h3><div id="repByCat"></div></div>
     </div>
-    <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Per Produk</h3><div id="repByProduct"></div></div>
+    <div class="card" id="lapProduk" style="margin-top:12px"><h3 style="margin-top:0">Per Produk</h3><div id="repByProduct"></div></div>
   </section>
 
   <!-- ================= ANALISA ================= -->
@@ -1162,7 +1162,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); margin-top:12px">
       <div class="card"><h3 style="margin-top:0">Tren Omzet 7 Hari Terakhir</h3><div class="small muted" id="anaTrendCap" style="margin:-8px 0 2px"></div><div class="bars" id="anaTrend"></div></div>
       <div class="card"><h3 style="margin-top:0">Jam Ramai</h3><div id="anaHours"></div></div>
-      <div class="card"><h3 style="margin-top:0">Produk Terlaris</h3><div id="anaTop"></div></div>
+      <div class="card" id="anaTopCard"><h3 style="margin-top:0">Produk Terlaris</h3><div id="anaTop"></div></div>
       <div class="card"><h3 style="margin-top:0">Per Kategori</h3><div id="anaCat"></div></div>
       <div class="card"><h3 style="margin-top:0">Stok Menumpuk (perlu promo)</h3><div id="anaSlow"></div></div>
       <div class="card"><h3 style="margin-top:0">Stok Laris (jangan sampai kosong)</h3><div id="anaFast"></div></div>
@@ -4791,11 +4791,11 @@ function renderInsight(){
     find: `${abcA.length} produk kelas A menyumbang 70% omzet. Penyumbang terbesar:`,
     list: abcA.slice(0,5).map(e => barRow(e.name, Math.round(e.rev), Math.round(abcA[0].rev))).join("") + (abcA.length > 5 ? `<div class="small muted">+ ${abcA.length - 5} produk kelas A lainnya</div>` : ""),
     adv: "Prioritaskan stok dan posisi tampil produk kelas A — di situlah uangnya.", impact: 0});
-  if(restock.length) cards.push({lv: "risk", title: "Stok hampir habis",
+  if(restock.length) cards.push({id: "insStok", lv: "risk", title: "Stok hampir habis",
     find: `${restock.length} produk hampir habis — penjualan sekitar ${rp(restockRisk)} per minggu terancam hilang.`,
     list: restock.slice(0,5).map(x => `<div class="srow"><div><div class="sn">${esc(x.p.name)}</div><div class="ss">Stok ${x.p.stock} • habis sekitar ${Math.max(1, Math.floor(x.cover))} hari</div></div><span class="sbadge risk">Pesan ${x.saran}</span></div>`).join("") + (restock.length > 5 ? `<div class="small muted">+ ${restock.length - 5} produk lainnya</div>` : ""),
     adv: "Segera pesan ulang — jumlah pada lencana cukup untuk 2 minggu.", impact: restockRisk});
-  if(dead.length) cards.push({lv: "warn", title: "Modal mati di stok",
+  if(dead.length) cards.push({id: "insModal", lv: "warn", title: "Modal mati di stok",
     find: `${dead.length} produk tidak laku >30 hari. Modal mengendap ${rp(deadTotal)} — terbesar:`,
     list: dead.slice(0,5).map(x => barRow(x.p.name, x.val, dead[0].val, "#f59e0b")).join("") + (dead.length > 5 ? `<div class="small muted">+ ${dead.length - 5} produk lainnya</div>` : ""),
     adv: "Cairkan: bundel dengan produk laris atau diskon bertahap 10–20%. Berhenti restok produk ini dulu.", impact: deadTotal});
@@ -4822,7 +4822,7 @@ function renderInsight(){
     find: `${lost.length} pelanggan setia mulai hilang:`,
     list: lost.map(l => `<div class="srow"><div class="sn">${esc(l.name)}</div><div class="ss">dulu ${l.n}× belanja • terakhir ${l.days} hari lalu</div></div>`).join(""),
     adv: "Sapa lewat WhatsApp dan beri voucher kecil — mengembalikan pelanggan lama lebih murah daripada mencari yang baru.", impact: 0});
-  if(overdueTotal > 0) cards.push({lv: "risk", title: "Piutang lewat tempo",
+  if(overdueTotal > 0) cards.push({id: "insPiutang", lv: "risk", title: "Piutang lewat tempo",
     find: `${overdueTx.length} transaksi piutang lewat jatuh tempo, total ${rp(overdueTotal)}${topDebtor ? ` — terbesar ${esc(topDebtor[0])} ${rp(topDebtor[1])}` : ""}.`,
     adv: "Tagih yang terbesar dulu. Tahan piutang baru untuk pelanggan yang masih menunggak.", impact: overdueTotal});
   if(discExcess > 0) cards.push({lv: "warn", title: "Diskon terlalu besar",
@@ -4899,7 +4899,7 @@ function renderInsight(){
     <div class="card"><h3 style="margin-top:0">Peta Jam Ramai</h3>${heatHTML}<div class="small muted" style="margin-top:8px">Angka = jumlah transaksi ${customHours ? "per jam" : "per blok 4 jam"}.</div></div>
   </div>
   <h3 style="margin:18px 0 10px">Evaluasi &amp; Saran Strategi</h3>
-  <div style="display:grid; gap:10px">${cards.map(c => `<div class="card ins-card ${c.lv}"><b>${c.title}</b><div style="margin-top:2px">${c.find}</div>${c.list ? `<div class="ins-list">${c.list}</div>` : ""}<div class="adv"><b>Saran:</b> ${c.adv}</div></div>`).join("")}</div>
+  <div style="display:grid; gap:10px">${cards.map(c => `<div class="card ins-card ${c.lv}"${c.id ? ` id="${c.id}"` : ""}><b>${c.title}</b><div style="margin-top:2px">${c.find}</div>${c.list ? `<div class="ins-list">${c.list}</div>` : ""}<div class="adv"><b>Saran:</b> ${c.adv}</div></div>`).join("")}</div>
   <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Keuangan Periode Ini</h3>
     <table>
       <tr><td>Pengeluaran</td><td class="num">${rp(expCur)}</td></tr>
@@ -5214,7 +5214,7 @@ function renderBeranda(){
   const t0ms = new Date().setHours(0,0,0,0);
   const overdue = vt.filter(t=>txDebt(t) > 0 && t.due && t.due < t0ms).sort((a,b)=>a.due-b.due);
   let ah = "";
-  if(low.length) ah += `<div class="hrow" data-hgo="${kasir ? "produk" : "insight"}"><span class="bar" style="background:#d97706"></span><div><div class="tt">Stok menipis: ${esc(low[0].name)}</div><div class="ss">sisa ${low[0].stock} • ${low.length} produk perlu restok</div></div><span class="chev">›</span></div>`;
+  if(low.length) ah += `<div class="hrow" data-hgo="${kasir ? "produk" : "insight"}"${kasir ? "" : ' data-hsc="insStok"'}><span class="bar" style="background:#d97706"></span><div><div class="tt">Stok menipis: ${esc(low[0].name)}</div><div class="ss">sisa ${low[0].stock} • ${low.length} produk perlu restok</div></div><span class="chev">›</span></div>`;
   if(overdue.length && !kasir){ const t = overdue[0]; ah += `<div class="hrow" data-hgo="piutang"><span class="bar" style="background:#dc2626"></span><div><div class="tt">Piutang lewat tempo: ${esc(t.custName || "Pelanggan")}</div><div class="ss">${rp(txDebt(t))} • lewat ${Math.floor((t0ms - t.due) / 86400000)} hari</div></div><span class="chev">›</span></div>`; }
   if(!ah) ah = `<div class="ss" style="padding:8px 0; font-size:12.5px; color:var(--muted)">Semua aman — tidak ada yang perlu ditindak.</div>`;
   setHTML(document.getElementById("homeAlerts"), ah);
@@ -5234,11 +5234,12 @@ function renderBeranda(){
   const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail : "");
 }
 /* -71: kotak Beranda bisa diketuk -> menu penjelasannya */
-const HOME_DEST = { omzetHari:"laporan", omzetBulan:"laporan", labaHari:"laporan", trxHari:"riwayat", itemHari:"laporan", piutang:"piutang", stok:"insight", hutang:"pembelian", xpBulan:"pengeluaran" };
-function homeGo(k){ let d = HOME_DEST[k] || "laporan"; if(k === "stok" && roleMode === "kasir") d = "produk"; gotoPage(d); }
+const HOME_DEST = { omzetHari:["laporan","lapHero"], omzetBulan:["laporan","lapHero"], labaHari:["laporan","lapLaba"], trxHari:["riwayat",""], itemHari:["laporan","lapProduk"], piutang:["piutang",""], stok:["insight","insStok"], hutang:["pembelian",""], xpBulan:["pengeluaran",""] };
+function scrollToId(id){ if(!id){ window.scrollTo({top:0, behavior:"smooth"}); return; } requestAnimationFrame(()=> setTimeout(()=>{ const el = document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); else window.scrollTo({top:0, behavior:"smooth"}); }, 90)); }
+function homeGo(k){ let d = HOME_DEST[k] || ["laporan",""]; if(k === "stok" && roleMode === "kasir") d = ["produk",""]; gotoPage(d[0]); scrollToId(d[1]); }
 document.getElementById("homeCards").addEventListener("click", e => { const c = e.target.closest("[data-hkey]"); if(c) homeGo(c.dataset.hkey); });
 document.querySelector(".homehero").addEventListener("click", e => { if(e.target.closest("#homeCfgBtn")) return; homeGo(homeEff(DB.settings.homeHero || "omzetHari", "omzetHari")); });
-document.getElementById("page-beranda").addEventListener("click", e => { const el = e.target.closest("[data-hgo]"); if(el) gotoPage(el.dataset.hgo); });
+document.getElementById("page-beranda").addEventListener("click", e => { const el = e.target.closest("[data-hgo]"); if(el){ gotoPage(el.dataset.hgo); scrollToId(el.dataset.hsc || ""); } });
 /* ===== Pengeluaran operasional ===== */
 const XP_CATS = ["Gaji","Listrik","Air","Sewa","Transport","Kemasan","Internet","Perawatan","Lainnya"];
 function xpSum(list){ return list.reduce((s,e)=>s+(e.amt||0),0); }
