@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
     inner class PrintBridge(private val context: Context) {
         @JavascriptInterface
         fun print() {
-            (context as? Activity)?.runOnUiThread { printCurrentPage(80) }
+            (context as? Activity)?.runOnUiThread { printCurrentPage(58) }
         }
 
         /** Dipanggil dari JavaScript: window.OngaAndroid.printSized(58|80) — kertas struk termal. */

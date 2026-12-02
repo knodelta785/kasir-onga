@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-76";
+var APP_BUILD = "20261201-77";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -215,6 +215,8 @@ html[data-theme="dark"] .verifybar{background:#451a03; color:#fcd34d; border-bot
   body.printing #receiptPrint{position:static !important}
   body.printing.paper80 #receiptPrint .receipt{width:72mm !important; max-width:72mm !important}
   body.printing.paper58 #receiptPrint .receipt{width:48mm !important; max-width:48mm !important; font-size:11.5px; padding:8px}
+  body.printing.paper58 #receiptPrint .receipt table{table-layout:fixed; width:100%}
+  body.printing.paper58 #receiptPrint .receipt td.num{width:27%}
 }
 @media screen{
   body.printing #receiptPrint{display:none}
@@ -1223,7 +1225,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <label>Peringatan stok menipis (≤)</label>
       <input id="setLowStock" type="number" min="0">
       <label>Ukuran kertas struk</label>
-      <select id="setPaperMm"><option value="80">80 mm — printer kasir besar</option><option value="58">58 mm — printer kasir kecil</option></select>
+      <select id="setPaperMm"><option value="58">58 mm — printer kasir kecil</option><option value="80">80 mm — printer kasir besar</option></select>
       <label>Printer Bluetooth</label>
       <div class="row">
         <select id="setBtPrinter" style="flex:1"><option value="">— Tidak memakai —</option></select>
@@ -3297,7 +3299,7 @@ function showReceipt(tx){
 }
 function finishReceipt(){ closeModals(); cartSheet(false); gotoPage("beranda"); }
 let rpHome = null;
-function paperMm(){ return (DB.settings && DB.settings.paperMm === 58) ? 58 : 80; }
+function paperMm(){ return (DB.settings && DB.settings.paperMm === 80) ? 80 : 58; }
 function prepReceiptPrint(){
   const rp = document.getElementById("receiptPrint");
   if(!rp || rp.parentNode === document.body) return;
@@ -5098,7 +5100,7 @@ function syncSettingsForm(){
   chSel.value = s.closeHour == null ? "" : String(s.closeHour);
   syncSwatches();
   document.getElementById("setLowStock").value = s.lowStock;
-  document.getElementById("setPaperMm").value = String(s.paperMm || 80);
+  document.getElementById("setPaperMm").value = String(s.paperMm || 58);
   document.getElementById("setBtLogo").value = s.btLogoMode || "gambar";
   refreshBtList();
   logoSync();
@@ -5114,7 +5116,7 @@ document.getElementById("saveSettings").onclick = ()=>{
   s.openHour = ohV === "" ? null : parseInt(ohV);
   s.closeHour = chV === "" ? null : parseInt(chV);
   s.lowStock = parseInt(document.getElementById("setLowStock").value)||0;
-  s.paperMm = parseInt(document.getElementById("setPaperMm").value)||80;
+  s.paperMm = parseInt(document.getElementById("setPaperMm").value)||58;
   s.btLogoMode = document.getElementById("setBtLogo").value === "gambar" ? "gambar" : "teks";
   save(); applyTheme(); dlgAlert("Pengaturan tersimpan.");
 };
