@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261201-77";
+var APP_BUILD = "20261201-78";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1951,6 +1951,16 @@ try{
   const ou = localStorage.getItem(LS_KEY + ":owner") || (JSON.parse(localStorage.getItem(LS_KEY + ":lastUser") || "null") || {}).uid || null;
   DB = JSON.parse((ou && localStorage.getItem(LS_KEY + ":db:" + ou)) || localStorage.getItem(LS_KEY)) || emptyData();
 }catch(e){ DB = emptyData(); }
+/* Build -78: bawaan kertas = printer KECIL. Nilai 80 yang tersimpan dari
+   bawaan lama (build -76) dipindah sekali ke 58; pilihan 80 yang disengaja
+   sesudahnya dihormati (penanda paper58Def). */
+function migratePaper58(){
+  const st = DB && DB.settings; if(!st || st.paper58Def) return;
+  st.paper58Def = true;
+  if(st.paperMm !== 58) st.paperMm = 58;
+  try{ persistDb(); }catch(e){}
+}
+migratePaper58();
 let dbOwnerUid = null;
 try{ dbOwnerUid = localStorage.getItem(LS_KEY + ":owner") || null; }catch(e){}
 /* prodSlim: produk di memori berasal dari salinan ramping (tanpa foto)
@@ -5085,6 +5095,7 @@ document.getElementById("expRawXls").onclick = ()=> download("data-mentah-kasir-
 
 /* ============================================================ PENGATURAN */
 function syncSettingsForm(){
+  migratePaper58();
   const s = DB.settings;
   document.getElementById("setShopName").value = s.shopName;
   document.getElementById("setShopAddr").value = s.shopAddr;
