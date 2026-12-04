@@ -3,14 +3,17 @@ package id.onga.kasir
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.content.pm.PackageManager
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -105,6 +108,133 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: SecurityException) { return "PERM" }
             return arr.toString()
+        }
+
+        /* ---- Pencarian printer Bluetooth di sekitar (discovery) ----
+         * btScan() memulai pencarian; hasilnya dibaca berkala lewat btFound()
+         * sampai "scanning" false. Perangkat yang belum terpasang bisa
+         * dipasangkan lewat btPair(). */
+        private val scanLock = Any()
+        private val foundDevs = LinkedHashMap<String, JSONObject>()
+        @Volatile private var scanning = false
+        private var scanReceiver: BroadcastReceiver? = null
+
+        private fun stopScanInternal() {
+            try { BluetoothAdapter.getDefaultAdapter()?.cancelDiscovery() } catch (e: Exception) { }
+            val r = scanReceiver
+            if (r != null) {
+                try { context.unregisterReceiver(r) } catch (e: Exception) { }
+                scanReceiver = null
+            }
+            scanning = false
+        }
+
+        @Suppress("DEPRECATION")
+        private fun startScan(adapter: BluetoothAdapter) {
+            stopScanInternal()
+            synchronized(scanLock) {
+                foundDevs.clear()
+                try {
+                    for (d in adapter.bondedDevices) {
+                        val o = JSONObject()
+                        o.put("name", d.name ?: "Perangkat")
+                        o.put("address", d.address)
+                        o.put("bonded", true)
+                        foundDevs[d.address] = o
+                    }
+                } catch (e: SecurityException) { }
+            }
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context?, intent: Intent?) {
+                    when (intent?.action) {
+                        BluetoothDevice.ACTION_FOUND -> {
+                            val dev = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE) as? BluetoothDevice
+                            if (dev != null) {
+                                try {
+                                    val name = dev.name
+                                    if (!name.isNullOrBlank()) {
+                                        synchronized(scanLock) {
+                                            val wasBonded = foundDevs[dev.address]?.optBoolean("bonded") == true
+                                            val o = JSONObject()
+                                            o.put("name", name)
+                                            o.put("address", dev.address)
+                                            o.put("bonded", dev.bondState == BluetoothDevice.BOND_BONDED || wasBonded)
+                                            foundDevs[dev.address] = o
+                                        }
+                                    }
+                                } catch (e: SecurityException) { }
+                            }
+                        }
+                        BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
+                            scanning = false
+                            val r = scanReceiver
+                            if (r != null) {
+                                try { context.unregisterReceiver(r) } catch (e: Exception) { }
+                                scanReceiver = null
+                            }
+                        }
+                    }
+                }
+            }
+            scanReceiver = receiver
+            val filter = IntentFilter()
+            filter.addAction(BluetoothDevice.ACTION_FOUND)
+            filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
+            try { context.registerReceiver(receiver, filter) } catch (e: Exception) { }
+            scanning = true
+            try { adapter.startDiscovery() } catch (e: SecurityException) { scanning = false }
+        }
+
+        /** Mulai mencari perangkat Bluetooth di sekitar.
+         *  "SCAN" = pencarian jalan; "PERM" = izin diminta; "OFF" = BT mati. */
+        @JavascriptInterface
+        fun btScan(): String {
+            if (Build.VERSION.SDK_INT >= 31) {
+                if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
+                    (context as? Activity)?.runOnUiThread {
+                        (context as? Activity)?.requestPermissions(
+                            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT), 772)
+                    }
+                    return "PERM"
+                }
+            } else if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                (context as? Activity)?.runOnUiThread {
+                    (context as? Activity)?.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 772)
+                }
+                return "PERM"
+            }
+            val adapter = BluetoothAdapter.getDefaultAdapter() ?: return "OFF"
+            if (!adapter.isEnabled) return "OFF"
+            startScan(adapter)
+            return "SCAN"
+        }
+
+        /** Hasil pencarian sejauh ini: {"scanning":bool,"devices":[{name,address,bonded}]} */
+        @JavascriptInterface
+        fun btFound(): String {
+            val o = JSONObject()
+            o.put("scanning", scanning)
+            val arr = JSONArray()
+            synchronized(scanLock) { for ((_, v) in foundDevs) arr.put(v) }
+            o.put("devices", arr)
+            return o.toString()
+        }
+
+        @JavascriptInterface
+        fun btStopScan() { stopScanInternal() }
+
+        /** Pasangkan (bonding) perangkat. "BONDED" / "PAIRING" / "PERM" / "OFF" / "ERR". */
+        @JavascriptInterface
+        fun btPair(address: String): String {
+            if (Build.VERSION.SDK_INT >= 31 &&
+                context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return "PERM"
+            val adapter = BluetoothAdapter.getDefaultAdapter() ?: return "ERR"
+            if (!adapter.isEnabled) return "OFF"
+            return try {
+                val d = adapter.getRemoteDevice(address)
+                if (d.bondState == BluetoothDevice.BOND_BONDED) "BONDED"
+                else { d.createBond(); "PAIRING" }
+            } catch (e: SecurityException) { "PERM" } catch (e: Exception) { "ERR" }
         }
 
         /** Kirim byte ESC/POS ke printer Bluetooth (utas latar). Hasil -> window.onBtResult.
@@ -316,7 +446,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 771 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if ((requestCode == 771 || requestCode == 772) && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             webView.evaluateJavascript("if(window.refreshBtList) refreshBtList();", null)
         }
     }

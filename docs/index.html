@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261202-80";
+var APP_BUILD = "20261204-82";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -478,8 +478,8 @@ body[data-page="kasir"] .headsearch{display:flex}
 .cashchips .cnt{position:absolute; top:-9px; right:-7px; background:var(--accent); color:#fff; font-size:13px; font-weight:800; line-height:1; padding:5px 9px; border-radius:999px; box-shadow:0 3px 8px rgba(15,23,42,.3); pointer-events:none; z-index:2}
 /* ===== Desain premium (build 20261128-04) ===== */
 .btn{min-height:48px}
-#page-pengaturan .card{max-width:560px}
-#page-pengaturan .card + .card{margin-top:16px}
+#page-pengaturan .card, #page-akundata .card{max-width:560px}
+#page-pengaturan .card + .card, #page-akundata .card + .card{margin-top:16px}
 #page-pengaturan .setactions{max-width:560px; margin-top:16px}
 #page-pengaturan .setactions + .card{margin-top:16px}
 .btn.sm{min-height:36px}
@@ -651,6 +651,7 @@ body[data-role="kasir"] nav.tabs button[data-page="piutang"],
 body[data-role="kasir"] nav.tabs button[data-page="pengeluaran"],
 body[data-role="kasir"] nav.tabs button[data-page="langganan"],
 body[data-role="kasir"] nav.tabs button[data-page="pengaturan"]{display:none}
+body[data-role="kasir"] nav.tabs button[data-page="akundata"]{display:none}
 body[data-role="kasir"] .home-tile[data-goto="riwayat"],
 body[data-role="kasir"] .home-tile[data-goto="laporan"],
 body[data-role="kasir"] .home-tile[data-goto="analisa"],
@@ -928,6 +929,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
   <div class="dsec">LAINNYA</div>
   <button data-page="langganan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span class="tl">Langganan</span></button>
   <button data-page="pengaturan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span><span class="tl">Pengaturan</span></button>
+  <button data-page="akundata"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="tl">Akun &amp; Data</span></button>
   <div class="dfoot">
     <button class="dact" id="drawerAccount"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="tl">Akun Saya</span></button>
   </div>
@@ -1244,10 +1246,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <button class="btn block" id="btTestBtn" type="button" style="margin-top:8px">Tes Cetak Bluetooth</button>
       <p class="small muted" id="btNote" style="margin:6px 0 0">Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi).</p>
     </div>
-    <div class="row setactions">
-        <button class="btn primary" id="saveSettings" style="flex:1">Simpan</button>
-        <button class="btn" id="themeToggle2" style="flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Mode Terang / Gelap</button>
-    </div>
+    
     <div class="card">
       <h3 style="margin-top:0">Mode Kasir</h3>
       <p class="small muted" style="margin:0 0 10px">Kasir hanya bisa jualan &amp; lihat produk.</p>
@@ -1257,7 +1256,16 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
         <button class="btn primary block" id="enterCashierBtn">Aktifkan Mode Kasir</button>
       </div>
     </div>
-    <div class="card">
+    
+    <div class="row setactions">
+        <button class="btn primary" id="saveSettings" style="flex:1">Simpan</button>
+        <button class="btn" id="themeToggle2" style="flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Mode Terang / Gelap</button>
+    </div>
+    <div id="saveBar"><button class="btn primary block" id="saveBarBtn" style="box-shadow:0 12px 26px rgba(15,23,42,.28)">Simpan Perubahan</button></div>
+  </section>
+  <section class="page" id="page-akundata">
+    <h2>Akun &amp; Data</h2>
+<div class="card">
       <h3 style="margin-top:0">Akun &amp; Keamanan</h3>
       <p class="small muted" style="margin:0 0 10px">Masuk sebagai <b id="setAccEmail">belum masuk</b></p>
       <button class="btn block" id="resetPwBtn">Ganti Password via Email</button>
@@ -1276,7 +1284,6 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <p class="small muted" style="margin-top:0">Hapus semua data toko. Tidak bisa kembali.</p>
       <button class="btn red block" id="resetAll">Mulai dari Nol</button>
     </div>
-    <div id="saveBar"><button class="btn primary block" id="saveBarBtn" style="box-shadow:0 12px 26px rgba(15,23,42,.28)">Simpan Perubahan</button></div>
   </section>
   <section class="page" id="page-langganan">
     <h2>Langganan</h2>
@@ -2733,6 +2740,7 @@ function gotoPage(page){
   if(page === "admin") loadAdmin();
   closeDrawer();
   renderPageNow(page);
+  if(page === "pengaturan") setTimeout(()=>maybeScanBt(false), 300);
   calcCart();
   backRearmNow();
   syncWakeLock();
@@ -2765,7 +2773,7 @@ document.getElementById("hcSave").addEventListener("click", ()=>{
   save(); closeModals(); renderBeranda();
 });
 document.querySelectorAll(".home-tile").forEach(t=>t.addEventListener("click", ()=>{
-  if(roleMode === "kasir" && ["riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","pengeluaran"].includes(t.dataset.goto)) return;
+  if(roleMode === "kasir" && ["riwayat","laporan","analisa","pengaturan","akundata","pelanggan","piutang","pembelian","supplier","pengeluaran"].includes(t.dataset.goto)) return;
   gotoPage(t.dataset.goto);
   if(t.dataset.hold) document.getElementById("holdListBtn").click();
 }));
@@ -2931,7 +2939,7 @@ document.getElementById("prodGrid").addEventListener("contextmenu", e=>{ if(e.ta
 })();
 document.getElementById("tabs").addEventListener("click", e=>{
   const b = e.target.closest("button[data-page]"); if(!b) return;
-  if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","insight","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(b.dataset.page)) return;
+  if(roleMode === "kasir" && ["beranda","riwayat","laporan","analisa","insight","pengaturan","akundata","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(b.dataset.page)) return;
   gotoPage(b.dataset.page);
 });
 
@@ -3344,6 +3352,50 @@ window.addEventListener("afterprint", unprepReceiptPrint);
 /* ---------- printer Bluetooth (ESC/POS via bridge Android) ---------- */
 const BT_KEY = "kasir-onga-v1:btprinter";
 function btAddr(){ try{ return localStorage.getItem(BT_KEY) || ""; }catch(e){ return ""; } }
+/* ----- pencarian printer Bluetooth (APK 1.2.3+, bridge btScan) ----- */
+const _btDevs = {};
+let btScanTimer = null, btScanLast = 0;
+function mergeBtFound(devices){
+  const sel = document.getElementById("setBtPrinter"); if(!sel) return;
+  (devices || []).forEach(d => { if(d && d.address) _btDevs[d.address] = {name: d.name || "Perangkat", bonded: !!d.bonded}; });
+  const cur = sel.value;
+  const addrs = Object.keys(_btDevs).sort((a, b) => ((_btDevs[b].bonded ? 1 : 0) - (_btDevs[a].bonded ? 1 : 0)) || _btDevs[a].name.localeCompare(_btDevs[b].name));
+  sel.innerHTML = '<option value="">— Tidak memakai —</option>' + addrs.map(a => { const d = _btDevs[a]; return `<option value="${esc(a)}"${a === cur ? " selected" : ""}>${esc(d.name)} (${esc(a)})${d.bonded ? "" : " — belum terpasang"}</option>`; }).join("") + (cur && !_btDevs[cur] ? `<option value="${esc(cur)}" selected>Printer tersimpan (${esc(cur)})</option>` : "");
+}
+function finishBtScanNote(){
+  const note = document.getElementById("btNote"); if(!note) return;
+  const cur = btAddr();
+  let ready = ""; try{ ready = localStorage.getItem(BT_KEY + ":ready") || ""; }catch(e){}
+  if(cur && ready === cur) note.textContent = "Printer siap dipakai.";
+  else if(Object.keys(_btDevs).length) note.textContent = "Pilih printer di daftar di atas. Yang bertanda 'belum terpasang' akan dipasangkan saat dipilih.";
+  else note.textContent = "Tidak ada printer ditemukan. Pastikan printer menyala dan dekat HP, lalu ketuk ↻ Muat.";
+}
+function startBtScan(){
+  const note = document.getElementById("btNote");
+  let r = "";
+  try{ r = window.OngaAndroid.btScan(); }catch(e){}
+  if(r === "PERM"){ if(note) note.textContent = "Izin Bluetooth diminta — izinkan, lalu ketuk ↻ Muat."; return; }
+  if(r === "OFF"){ if(note) note.textContent = "Bluetooth HP mati — nyalakan dulu, lalu ketuk ↻ Muat."; return; }
+  if(r !== "SCAN") return;
+  btScanLast = Date.now();
+  if(note) note.textContent = "Mencari printer Bluetooth di sekitar…";
+  let tries = 0;
+  clearInterval(btScanTimer);
+  btScanTimer = setInterval(() => {
+    tries++;
+    let data = {scanning: false, devices: []};
+    try{ data = JSON.parse(window.OngaAndroid.btFound() || "{}"); }catch(e){}
+    if(data.devices && data.devices.length) mergeBtFound(data.devices);
+    if(!data.scanning || tries >= 12){ clearInterval(btScanTimer); btScanTimer = null; try{ window.OngaAndroid.btStopScan(); }catch(e){} finishBtScanNote(); }
+  }, 1200);
+}
+function maybeScanBt(force){
+  if(!(window.OngaAndroid && window.OngaAndroid.btScan)) return;
+  if(document.body.dataset.page !== "pengaturan") return;
+  if(btScanTimer) return;
+  if(!force && Date.now() - btScanLast < 20000) return;
+  startBtScan();
+}
 function refreshBtList(){
   const sel = document.getElementById("setBtPrinter"); if(!sel) return;
   const note = document.getElementById("btNote");
@@ -3364,9 +3416,11 @@ function refreshBtList(){
   if(r === "OFF"){ note.textContent = "Bluetooth HP mati — nyalakan dulu, lalu ketuk ↻ Muat."; return; }
   let devs = []; try{ devs = JSON.parse(r || "[]"); }catch(e){}
   const cur = btAddr();
+  devs.forEach(d => { _btDevs[d.address] = {name: d.name, bonded: true}; });
   sel.innerHTML = '<option value="">— Tidak memakai —</option>' + devs.map(d=>`<option value="${esc(d.address)}"${d.address===cur?" selected":""}>${esc(d.name)} (${esc(d.address)})</option>`).join("");
   let ready = ""; try{ ready = localStorage.getItem(BT_KEY + ":ready") || ""; }catch(e){}
   note.textContent = (cur && ready === cur) ? "Printer siap dipakai." : (devs.length ? "Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi)." : "Belum ada perangkat terpasang. Pasangkan printer di pengaturan Bluetooth HP dulu.");
+  maybeScanBt(false);
 }
 function receiptText(tx){
   const st = DB.settings, W = paperMm() === 58 ? 32 : 48;
@@ -5287,8 +5341,14 @@ document.querySelectorAll(".swatch").forEach(s=>s.addEventListener("click", ()=>
 const saveBarEl = document.getElementById("saveBar");
 document.getElementById("page-pengaturan").addEventListener("input", ()=>{ if(saveBarEl) saveBarEl.classList.add("show"); });
 document.getElementById("saveBarBtn").addEventListener("click", ()=>{ document.getElementById("saveSettings").click(); });
-document.getElementById("setBtPrinter").addEventListener("change", e=>{ try{ if(e.target.value) localStorage.setItem(BT_KEY, e.target.value); else localStorage.removeItem(BT_KEY); }catch(err){} });
-document.getElementById("btRefreshBtn").addEventListener("click", refreshBtList);
+document.getElementById("setBtPrinter").addEventListener("change", e=>{ try{ if(e.target.value) localStorage.setItem(BT_KEY, e.target.value); else localStorage.removeItem(BT_KEY); }catch(err){}
+  const a = e.target.value, d = _btDevs[a];
+  if(a && d && !d.bonded && window.OngaAndroid && window.OngaAndroid.btPair){
+    const r = window.OngaAndroid.btPair(a);
+    if(r === "PAIRING"){ const note = document.getElementById("btNote"); if(note) note.textContent = "Memasangkan printer… bila diminta PIN, isi 0000."; setTimeout(refreshBtList, 5000); }
+  }
+});
+document.getElementById("btRefreshBtn").addEventListener("click", ()=>{ refreshBtList(); maybeScanBt(true); });
 document.getElementById("btTestBtn").addEventListener("click", async ()=>{
   const addr = btAddr();
   if(!addr){ dlgAlert("Pilih printer Bluetooth dulu."); return; }
@@ -5735,7 +5795,7 @@ function applyRole(){
       if(el) el.style.display = "none";
     });
     const active = document.querySelector("nav.tabs button.active");
-    if(active && ["beranda","riwayat","laporan","analisa","pengaturan","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(active.dataset.page)){
+    if(active && ["beranda","riwayat","laporan","analisa","pengaturan","akundata","pelanggan","piutang","pembelian","supplier","langganan","pengeluaran"].includes(active.dataset.page)){
       document.querySelector('button[data-page="kasir"]').click();
     }
   } else {

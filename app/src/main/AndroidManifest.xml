@@ -6,6 +6,9 @@
     <!-- Untuk cetak struk ke printer Bluetooth lewat sistem Android (Print Framework) -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- Android 11 ke bawah: pencarian perangkat Bluetooth butuh izin lokasi -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
 
     <!-- Agar app bisa mengecek & membuka WhatsApp langsung (Android 11+) -->
     <queries>
