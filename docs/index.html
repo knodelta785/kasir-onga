@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261205-84";
+var APP_BUILD = "20261205-85";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -3610,7 +3610,7 @@ document.getElementById("holdList").addEventListener("click", async e=>{
   }
   if(d){ DB.held = DB.held.filter(x=>x.id!==d.dataset.drop); save(); document.getElementById("holdListBtn").click(); renderKasir(); }
 });
-document.getElementById("payBtn").onclick = ()=>{
+document.getElementById("payBtn").onclick = async ()=>{
   if(!cart.length){ dlgAlert("Keranjang masih kosong."); return; }
   if(!paySeen && document.getElementById("cartCard").classList.contains("open")){ scrollToPay(); return; }
   const {subtotal, disc, total} = calcCart();
@@ -3623,6 +3623,9 @@ document.getElementById("payBtn").onclick = ()=>{
     if(!cartCust){ dlgAlert("Pilih pelanggan dulu untuk piutang."); openCustPick(); return; }
     cash = Math.min(debtPaidVal(), total);
   } else cash = total;
+  if(payMethod!=="Tunai" && payMethod!=="Piutang"){
+    if(!await dlgConfirm("Pembayaran " + payMethod + " " + rp(total) + " sudah diterima?", "Sudah Diterima")) return;
+  }
   const items = cart.map(c=>{ const p=prodById(c.productId); return {productId:p.id, name:p.name, price:effPrice(p,c.qty), cost:p.cost, qty:c.qty, noStock:!!p.noStock}; });
   const tx = {id:uid(), ts:Date.now(), items, subtotal, discount:disc, total, pay:payMethod, cash, change, voided:false};
   if(cartFromVoid){ tx.edited = true; tx.editedFrom = cartFromVoid; cartFromVoid = null; }
@@ -4834,7 +4837,7 @@ document.getElementById("cpList").addEventListener("click", e=>{
   cartCust = c ? {id:c.id, name:c.name} : null;
   syncCustBtn(); closeModals();
 });
-document.getElementById("cpAdd").addEventListener("click", ()=>{ custPickAfterSave = true; openCustForm(null); });
+document.getElementById("cpAdd").addEventListener("click", ()=>{ custPickAfterSave = true; document.getElementById("custPickModal").classList.remove("open"); openCustForm(null); });
 
 /* ----- halaman Piutang ----- */
 function renderPiutang(){
@@ -4910,7 +4913,7 @@ document.getElementById("spSave").addEventListener("click", ()=>{
   if(id){ saved = supById(id); if(saved) Object.assign(saved, data); }
   else { saved = {id:uid(), ...data}; DB.suppliers.push(saved); }
   save(); renderAll();
-  if(supAfterSave && saved){ supAfterSave = false; fillPurSup(); document.getElementById("purSup").value = saved.id; openModal("purModal"); }
+  if(supAfterSave && saved){ supAfterSave = false; document.getElementById("supModal").classList.remove("open"); fillPurSup(); document.getElementById("purSup").value = saved.id; openModal("purModal"); }
   else closeModals();
 });
 document.getElementById("supList").addEventListener("click", async e=>{
@@ -4973,7 +4976,7 @@ function openPurForm(){
   openModal("purModal");
 }
 document.getElementById("addPurBtn").addEventListener("click", openPurForm);
-document.getElementById("purSupAdd").addEventListener("click", ()=>{ supAfterSave = true; openSupForm(null); });
+document.getElementById("purSupAdd").addEventListener("click", ()=>{ supAfterSave = true; document.getElementById("purModal").classList.remove("open"); openSupForm(null); });
 function renderPurPick(){
   const q = (document.getElementById("ppSearch").value||"").trim().toLowerCase();
   const list = DB.products.filter(p=>!q || p.name.toLowerCase().includes(q));
