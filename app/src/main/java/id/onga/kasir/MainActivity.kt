@@ -31,6 +31,9 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import android.util.Base64
 import androidx.core.content.FileProvider
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import java.io.FileOutputStream
 import androidx.activity.result.contract.ActivityResultContracts
@@ -372,6 +375,29 @@ class MainActivity : AppCompatActivity() {
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
 
+        /* Android 15+ (targetSdk 36): edge-to-edge dipaksakan sistem.
+           Terapkan inset system bar sebagai padding root agar banner &
+           WebView tetap mulai di bawah status bar seperti sebelumnya. */
+        val rootView = findViewById<View>(android.R.id.content)
+        if (android.os.Build.VERSION.SDK_INT >= 35) ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        /* Tombol Kembali: telusuri riwayat WebView dulu (pengganti
+           onBackPressed lama — predictive back Android 16). */
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
         findViewById<ImageButton>(R.id.btnRefresh).setOnClickListener { webView.reload() }
 
 
@@ -521,15 +547,6 @@ class MainActivity : AppCompatActivity() {
                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                 .build()
         )
-    }
-
-    @Deprecated("Masih dipakai untuk tombol Kembali WebView")
-    override fun onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            super.onBackPressed()
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

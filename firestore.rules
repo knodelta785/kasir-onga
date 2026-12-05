@@ -1,0 +1,182 @@
+rules_version = '2';
+
+// ============================================================================
+// Kasir Onga — Firestore Security Rules
+// ----------------------------------------------------------------------------
+// Model data:
+//   toko/{uid}                 dokumen utama toko (settings + data operasional)
+//   toko/{uid}/produk/{id}     satu dokumen per produk
+//   toko/{uid}/transaksi/{id}  satu dokumen per transaksi (build -83+)
+//   toko/{uid}/mutasi/{id}     satu dokumen per mutasi stok (build -83+)
+//   config/pricing             harga paket + voucher (dibaca semua user login)
+//   config/imgsearch           konfigurasi pencarian foto NON-rahasia (transisi)
+//   config/secrets             kunci API (Serper/CSE) — KHUSUS ADMIN
+//
+// Prinsip:
+//   - Setiap toko hanya bisa diakses pemiliknya (request.auth.uid == uid).
+//   - Admin (email di bawah, WAJIB email_verified) boleh lintas-toko untuk
+//     panel admin: baca semua toko, ubah planUntil, hapus dokumen toko.
+//   - Pemilik TIDAK bisa mengubah settings.planUntil / settings.createdAt
+//     miliknya sendiri — dua field itu hanya boleh diubah admin. Klien resmi
+//     memang selalu mengadopsi nilai server sebelum push, jadi aturan ini
+//     tidak mengganggu pemakaian normal, tapi menutup akal-akalan via
+//     klien modifikasi/konsol.
+//   - Sisanya: tolak semua (default deny di bagian bawah).
+//
+// PENTING sebelum deploy:
+//   - Akun admin WAJIB sudah verifikasi email, kalau tidak panel admin
+//     akan tertolak oleh rules ini (isAdmin() mensyaratkan email_verified).
+//   - Uji dulu di emulator / Rules Playground (lihat 02-firestore-rules.md).
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- fungsi bantu -------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Admin ditentukan dari email pada token + status verifikasi email.
+    // Keterbatasan: email admin tertulis di rules & kode klien; mekanisme
+    // yang lebih kuat adalah custom claims (request.auth.token.admin == true)
+    // yang dipasang lewat Admin SDK — lihat catatan di 02-firestore-rules.md.
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'knodelta785@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Ambil field langganan dari sebuah data dokumen (aman bila field kosong).
+    function planUntilOf(data) {
+      return data.get('settings', {}).get('planUntil', 0);
+    }
+    function createdAtOf(data) {
+      return data.get('settings', {}).get('createdAt', 0);
+    }
+
+    // Untuk update oleh pemilik: planUntil & createdAt harus persis sama
+    // dengan yang tersimpan di server.
+    function subFieldsIntact() {
+      return planUntilOf(request.resource.data) == planUntilOf(resource.data)
+        && createdAtOf(request.resource.data) == createdAtOf(resource.data);
+    }
+
+    // ---- data toko ----------------------------------------------------------
+
+    match /toko/{uid} {
+      // Baca satu dokumen: pemilik atau admin.
+      allow get: if isOwner(uid) || isAdmin();
+
+      // Query seluruh koleksi (panel admin: fbDb.collection("toko").get()):
+      // HANYA admin. Tanpa baris ini, user biasa pun bisa mencoba query
+      // koleksi — dan rules adalah satu-satunya penghalang.
+      allow list: if isAdmin();
+
+      // Dokumen baru (push pertama toko baru):
+      // - harus milik sendiri,
+      // - createdAt tidak boleh di masa depan (maks. +24 jam toleransi jam
+      //   perangkat) agar trial tidak bisa diperpanjang dengan memajukan
+      //   tanggal lahir toko,
+      // - planUntil harus kosong/0, atau paling jauh createdAt + 14 hari
+      //   (tidak ada toko yang "lahir" dengan langganan melebihi masa trial).
+      allow create: if isOwner(uid)
+        && createdAtOf(request.resource.data) <= request.time.toMillis() + 86400000
+        && (planUntilOf(request.resource.data) == 0
+            || planUntilOf(request.resource.data)
+               <= createdAtOf(request.resource.data) + 14 * 86400000);
+
+      // Tulis (set utuh oleh sinkronisasi pemilik / update parsial admin):
+      // admin bebas; pemilik boleh asal field langganan tidak berubah.
+      allow update: if isAdmin()
+        || (isOwner(uid) && subFieldsIntact());
+
+      // Hapus dokumen: pemilik (alur hapus akun) atau admin (panel admin).
+      allow delete: if isOwner(uid) || isAdmin();
+
+      // Produk: satu dokumen per produk, aturan mengikuti dokumen induk.
+      match /produk/{produkId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+
+      // Transaksi & mutasi stok: satu dokumen per item (sejak build -83),
+      // aturan mengikuti dokumen induk — sama seperti produk.
+      match /transaksi/{txId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+      match /mutasi/{mvId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // ---- konfigurasi global -------------------------------------------------
+
+    // Harga paket + voucher: dibaca semua user yang login (loadPricing
+    // dipanggil setiap login), ditulis hanya admin (savePricing).
+    match /config/pricing {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // TRANSISI — config/imgsearch:
+    // Klien -83+ TIDAK lagi membaca dokumen ini untuk non-admin
+    // (kunci pindah ke config/secrets; non-admin tidak menyentuh
+    // config sama sekali), jadi read dikunci ke admin. Hapus match
+    // ini seluruhnya sesudah field serperKey & pairs dihapus dari
+    // dokumen ini di konsol dan kunci lama dirotasi.
+    match /config/imgsearch {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // Kunci API (Serper + pasangan CSE): hanya admin yang boleh membaca
+    // dan menulis. Klien non-admin TIDAK membaca dokumen ini sama sekali.
+    match /config/secrets {
+      allow read, write: if isAdmin();
+    }
+
+    // ---- sisanya ditolak ------------------------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+// ============================================================================
+// OPSIONAL — TAHAP 2, JANGAN DIAKTIFKAN SEKARANG (hanya contoh, terkomentar)
+// Penegakan langganan di rules: tolak tulis pemilik bila masa aktif lewat.
+// Syarat sebelum mengaktifkan (lihat 02-firestore-rules.md bagian 5):
+//   - field subRequest dipindah klien menjadi field TOP-LEVEL dokumen toko
+//     (bukan di dalam settings), agar rules bisa mengizinkan pengecualian
+//     "hanya mengubah subRequest" lewat diff() di bawah;
+//   - klien menangani error permission-denied dari antrean tulis offline.
+//
+// function langgananAktif(data) {
+//   return planUntilOf(data) > request.time.toMillis()
+//       || createdAtOf(data) + 14 * 86400000 > request.time.toMillis();
+// }
+// function hanyaSubRequest() {
+//   return request.resource.data.diff(resource.data)
+//            .affectedKeys().hasOnly(['subRequest', '_updatedAt']);
+// }
+// Lalu pada match /toko/{uid} ganti aturan update menjadi:
+//   allow update: if isAdmin()
+//     || (isOwner(uid) && subFieldsIntact()
+//         && (langgananAktif(resource.data) || hanyaSubRequest()));
+// dan pada match /produk/{produkId}:
+//   allow write: if isAdmin()
+//     || (isOwner(parentUid) && langgananAktif(...dokumen induk...));
+// (produk memerlukan get() ke dokumen induk — biayanya 1 read per tulis;
+//  contoh lengkap dan penilaian kelayakan ada di dokumen analisa.)
+// ============================================================================

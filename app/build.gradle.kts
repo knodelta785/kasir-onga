@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "id.onga.kasir"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "id.onga.kasir"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 15
-        versionName = "1.2.3"
+        targetSdk = 36
+        versionCode = 16
+        versionName = "1.2.4"
     }
 
     signingConfigs {
