@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261205-85";
+var APP_BUILD = "20261205-86";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -1283,6 +1283,11 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
         <button class="btn block" id="restoreBtn">Pulihkan dari File</button>
       </div>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Sinkron Data</h3>
+      <p class="small muted" id="syncDetail" style="margin:0 0 10px">Memuat…</p>
+      <button class="btn block" id="syncCheckBtn">Periksa Sinkron</button>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Zona Bahaya</h3>
@@ -2560,6 +2565,7 @@ async function migrateTxV2(legacyTx, legacyMoves){
     try{ if(uid) localStorage.setItem(LS_KEY + ":txmig:" + uid, "done"); }catch(e){}
     persistDb()
     renderAll();
+    renderSyncDetail();
     save();
     subscribeTx(); subscribeMoves();
   }catch(e){
@@ -2610,6 +2616,14 @@ async function refreshSub(){
 }
 window.addEventListener("online", refreshSub);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshSub(); });
+/* Migrasi format transaksi yang tertunda (mis. server menolak saat
+   rules lama) dicoba lagi setiap internet tersambung / aplikasi
+   kembali ke depan — tidak harus menunggu login berikutnya. */
+function retryMigrate(){
+  if(currentUser && fbTxCol && !txLive && !txMigStarted && !(DB.settings && DB.settings.txV === 2)){ txMigTries = 0; migrateTxV2(null, null); }
+}
+window.addEventListener("online", retryMigrate);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) retryMigrate(); });
 /* P1-5: adopsi nilai langganan SEGAR dari server sebelum langkah
    destruktif (Reset/Restore). pushNow() biasa menggabung nilai server
    sebelum menulis, tapi gabungan itu dilewati bila penanda wiped
@@ -3074,6 +3088,7 @@ function gotoPage(page){
   document.querySelectorAll("#bottomNav [data-bnav]").forEach(x=>x.classList.toggle("active", x.dataset.bnav===page));
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active", p.id==="page-"+page));
   if(page === "admin") loadAdmin();
+  if(page === "akundata") renderSyncDetail();
   closeDrawer();
   renderPageNow(page);
   if(page === "pengaturan") setTimeout(()=>maybeScanBt(false), 300);
@@ -5726,6 +5741,24 @@ document.getElementById("resetPwBtn").addEventListener("click", async ()=>{
   try{ await firebase.auth().sendPasswordResetEmail(currentUser.email); dlgAlert("Email ganti password terkirim ke " + currentUser.email + "."); }
   catch(e){ dlgAlert(authErrText(e)); }
 });
+function renderSyncDetail(){
+  const el = document.getElementById("syncDetail");
+  if(!el) return;
+  const n = (DB.transactions || []).length;
+  el.textContent = (DB.settings && DB.settings.txV === 2 && txLive ? "Format baru aktif" : "Format lama — pindah otomatis") + " • " + n + " transaksi di perangkat ini";
+}
+async function syncCheckNow(){
+  const el = document.getElementById("syncDetail");
+  if(!currentUser || !fbTxCol){ if(el) el.textContent = "Belum terhubung ke server."; return; }
+  if(el) el.textContent = "Memeriksa…";
+  if(!txLive && !(DB.settings && DB.settings.txV === 2)){ txMigTries = 0; txMigStarted = false; await migrateTxV2(null, null); }
+  try{
+    const s = await fbTxCol.get();
+    const n = (DB.transactions || []).length;
+    if(el) el.textContent = (txLive ? "Format baru aktif" : "Format lama — pindah otomatis") + " • Di perangkat " + n + " • Di server " + s.size;
+  }catch(e){ renderSyncDetail(); }
+}
+document.getElementById("syncCheckBtn").onclick = syncCheckNow;
 document.getElementById("backupBtn").onclick = ()=>{
   const d = new Date(), pad = n=>String(n).padStart(2,"0");
   const stamp = d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
