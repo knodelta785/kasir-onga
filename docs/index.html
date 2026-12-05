@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261205-86";
+var APP_BUILD = "20261206-87";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -464,6 +464,8 @@ body[data-page="kasir"] .headsearch{display:flex}
 /* Paywall langganan */
 .paywall{position:fixed; inset:0; z-index:80; display:none; align-items:flex-start; justify-content:center; overflow-y:auto; padding:30px 16px; background:linear-gradient(160deg, var(--accent-dark), var(--accent))}
 #paywall.verify .planbtn, #paywall.verify .pwsteps, #paywall.verify .pwinner > .row, #paywall.verify #pwVMsg {display:none !important}
+#paywall.verify #pwFoot{display:none !important}
+.paygrid button.locked{opacity:.45}
 .paywall.show{display:flex}
 .pwinner{width:100%; max-width:400px; text-align:center; color:#fff}
 .pwlogo{width:96px; height:96px; border-radius:24px; box-shadow:0 16px 32px rgba(2,6,23,.4)}
@@ -945,6 +947,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <div class="hh-omzet" id="homeOmzet">Rp0</div>
       <div class="hh-sub" id="homeSub">0 transaksi hari ini</div>
     </div>
+    <button id="homeTier" style="display:none; width:100%; margin:0 0 10px; padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font-weight:700; font-size:13px; text-align:left; cursor:pointer"></button>
     <div class="home-cards" id="homeCards"></div>
     <div class="hsec" id="homeChartSec" data-hgo="laporan" data-hsc="lapHero">
       <div class="hsec-head"><h3>Omzet 7 Hari Terakhir</h3><span class="hchip" id="homeChartChip"></span></div>
@@ -987,7 +990,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
         <div class="cart-items" id="cartItems"></div>
         <div style="margin-top:12px">
           <div class="totrow"><span>Subtotal</span><span id="ctSubtotal">Rp0</span></div>
-          <div class="row" style="margin:6px 0">
+          <div class="row" id="discRow" style="margin:6px 0">
             <input id="discountInput" type="number" min="0" placeholder="Diskon" style="flex:1">
             <select id="discountType" style="width:110px; flex:none">
               <option value="rp">Rp</option>
@@ -1302,6 +1305,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <p class="small muted" id="subStatus" style="margin:0 0 8px">Percobaan gratis — sisa 14 hari.</p>
       <p class="small" id="subWarn" style="display:none; color:var(--red); font-weight:600; margin:0 0 8px"></p>
       <div id="subBarWrap"><div id="subBar" style="width:100%"></div></div>
+      <button class="btn primary block" id="cicipBtn" style="display:none; margin-bottom:10px">Coba Pro Gratis — 14 hari</button>
       <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
       <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
       <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
@@ -1400,7 +1404,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <div class="pwsteps"><b>1 · Pilih paket</b><span>→</span><b>2 · Bayar</b><span>→</span><b>3 · Kirim bukti via WhatsApp</b></div>
     <a class="btn block" id="pwWaBtn" href="#" target="_blank" rel="noopener" style="display:none; margin-bottom:8px; background:#fff; color:var(--accent); font-weight:800">Kirim Bukti via WhatsApp</a>
     <button class="btn ghost block" id="pwDelete" style="color:#fca5a5; margin-top:12px; display:none">Hapus akun &amp; data saya</button>
-    <p class="small" style="color:rgba(255,255,255,.75); margin-top:10px">Tanpa berlangganan, akun dan datamu dihapus dari sistem.</p>
+    <p class="small" id="pwFoot" style="color:rgba(255,255,255,.75); margin-top:10px">Tanpa berlangganan, akun dan datamu dihapus dari sistem.</p>
   </div>
 </div>
 
@@ -2855,7 +2859,7 @@ function subscribeTenant(uid){
       if(pendingShopName){ DB.settings.shopName = pendingShopName; pendingShopName = ""; }
       tenantReady = true;
       if(!DB.settings.txV) DB.settings.txV = 2;
-      if(!DB.settings.createdAt) DB.settings.createdAt = Date.now();
+      if(!DB.settings.createdAt){ DB.settings.createdAt = Date.now(); DB.settings.fmV = 87; }
       if(currentUser && DB.settings.ownerEmail !== currentUser.email) DB.settings.ownerEmail = currentUser.email;
       /* Penanda :synced hanya dipasang SETELAH dokumen betulan
          tercipta & terkonfirmasi — penanda itu dipakai untuk
@@ -3082,7 +3086,11 @@ function applyTheme(){
 function toggleTheme(){ DB.settings.theme = DB.settings.theme==="dark" ? "light" : "dark"; save(); applyTheme(); syncSettingsForm(); }
 
 /* ---------- navigasi ---------- */
+/* ---------- Freemium (build -87, ADR-0004): halaman yang bebas di tier Free.
+   Halaman lain memicu penawaran Cicip Pro / Langganan, bukan error. ---------- */
+function isFreePage(page){ return ["beranda","kasir","produk","riwayat","langganan","pengaturan","akundata","admin"].includes(page); }
 function gotoPage(page){
+  if(!isFreePage(page) && typeof isProTier === "function" && !isProTier()){ offerUpgrade(); return; }
   document.body.dataset.page = page;
   document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("active", x.dataset.page===page));
   document.querySelectorAll("#bottomNav [data-bnav]").forEach(x=>x.classList.toggle("active", x.dataset.bnav===page));
@@ -3435,6 +3443,7 @@ function renderKasir(){
   document.getElementById("holdCount").textContent = DB.held.length;
 }
 function discountValue(){
+  if(!isProTier()) return 0;
   const v = parseFloat(document.getElementById("discountInput").value)||0;
   const subtotal = cart.reduce((s,c)=>{ const p=prodById(c.productId); return s+(p?effPrice(p, c.qty)*c.qty:0); },0);
   return document.getElementById("discountType").value==="pct" ? Math.round(subtotal*v/100) : v;
@@ -3442,10 +3451,13 @@ function discountValue(){
 function effPrice(p, qty){
   if(!p) return 0;
   let pr = p.price;
-  if(p.tiers) p.tiers.forEach(t=>{ if(qty >= t.min) pr = t.price; });
+  if(p.tiers && isProTier()) p.tiers.forEach(t=>{ if(qty >= t.min) pr = t.price; });
   return pr;
 }
 function calcCart(){
+  const dr = document.getElementById("discRow");
+  if(dr) dr.style.display = isProTier() ? "" : "none";
+  paintPayLocks();
   const subtotal = cart.reduce((s,c)=>{ const p=prodById(c.productId); return s+(p?effPrice(p,c.qty)*c.qty:0); },0);
   const disc = Math.min(discountValue(), subtotal);
   const total = subtotal - disc;
@@ -3580,8 +3592,22 @@ cashChipsEl.addEventListener("pointerdown", e=>{
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>cashChipsEl.addEventListener(ev, ()=>{ if(chipTimer){ clearTimeout(chipTimer); chipTimer = null; } }));
 cashChipsEl.addEventListener("contextmenu", e=>e.preventDefault());
 document.getElementById("cashReset").addEventListener("click", ()=>{ cashResetCounts(); cashSet(0); });
+const FREE_PAY = ["Tunai", "QRIS"];
+function syncPayUi(){
+  document.querySelectorAll("#payMethods button").forEach(x=>x.classList.toggle("active", x.dataset.pay === payMethod));
+  calcCart();
+}
+function paintPayLocks(){
+  const free = !isProTier();
+  document.querySelectorAll("#payMethods button").forEach(b=>b.classList.toggle("locked", free && !FREE_PAY.includes(b.dataset.pay)));
+  if(free && !FREE_PAY.includes(payMethod)){
+    payMethod = "Tunai";
+    document.querySelectorAll("#payMethods button").forEach(x=>x.classList.toggle("active", x.dataset.pay === "Tunai"));
+  }
+}
 document.getElementById("payMethods").addEventListener("click", e=>{
   const b = e.target.closest("[data-pay]"); if(!b) return;
+  if(!isProTier() && !FREE_PAY.includes(b.dataset.pay)){ offerUpgrade(); return; }
   payMethod = b.dataset.pay;
   document.querySelectorAll("#payMethods button").forEach(x=>x.classList.toggle("active", x===b));
   if(payMethod==="Piutang"){
@@ -3627,6 +3653,7 @@ document.getElementById("holdList").addEventListener("click", async e=>{
 });
 document.getElementById("payBtn").onclick = async ()=>{
   if(!cart.length){ dlgAlert("Keranjang masih kosong."); return; }
+  if(!isProTier() && !FREE_PAY.includes(payMethod)){ payMethod = "Tunai"; syncPayUi(); }
   if(!paySeen && document.getElementById("cartCard").classList.contains("open")){ scrollToPay(); return; }
   const {subtotal, disc, total} = calcCart();
   let cash, change = 0;
@@ -3675,7 +3702,7 @@ function showReceipt(tx){
       <tr><td>${esc(tx.pay)}</td><td class="num">${rp(tx.cash)}</td></tr>
       ${tx.pay==="Piutang"?`<tr><td>Sisa piutang</td><td class="num">${rp(txDebt(tx))}</td></tr><tr><td>Jatuh tempo</td><td class="num">${esc(tx.due||"-")}</td></tr>`:`<tr><td>Kembalian</td><td class="num">${rp(tx.change)}</td></tr>`}
     </table>
-    <hr><div class="c">${esc(s.receiptFooter)}</div>`;
+    <hr><div class="c">${esc(s.receiptFooter)}</div>${isProTier() ? "" : `<div class="c"><b>Kasir Onga — Versi Gratis</b></div>`}`;
   openModal("receiptModal");
 }
 function finishReceipt(){ closeModals(); cartSheet(false); gotoPage("beranda"); }
@@ -3800,6 +3827,7 @@ function receiptText(tx){
   else L.push(row("Kembalian", rpT(tx.change)));
   L.push(line);
   L.push(ctr(st.receiptFooter || ""));
+  if(!isProTier()) L.push(ctr("Kasir Onga — Versi Gratis"));
   return L.join("\n");
 }
 /* Logo toko -> gambar raster hitam-putih (ESC/POS GS v 0) untuk printer termal:
@@ -3968,6 +3996,7 @@ function shareReceiptJpg(tx){
   L(DASH, {size:15});
   if(tx.pay === "Piutang" && txDebt(tx) > 0) C("Bukan Bukti Pembayaran", {bold:1, size:20});
   C(s.receiptFooter, {size:19});
+  if(!isProTier()) C("Kasir Onga — Versi Gratis", {bold:1, size:20});
   const W = 640, M = 34, LH = 31, logoH = s.logo ? 128 : 0;
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = logoH + rows.length * LH + 56;
@@ -4344,6 +4373,10 @@ document.getElementById("importCancel").onclick = ()=>{ document.getElementById(
 document.getElementById("importGo").onclick = ()=>{
   if(!importData) return;
   const {cand, skipped, dups} = importData;
+  if(!isProTier() && DB.products.length + cand.length > FREE_PROD_MAX){
+    document.getElementById("importModal").style.display = "none"; importData = null;
+    dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return;
+  }
   const catCache = {};
   const catIdFor = nm => {
     nm = (nm || "").trim() || "Lainnya";
@@ -4558,7 +4591,7 @@ function openAutoImg(){
   document.getElementById("aiOpts").style.display = "";
   document.getElementById("autoImgModal").style.display = "flex";
 }
-document.getElementById("autoImgBtn").onclick = openAutoImg;
+document.getElementById("autoImgBtn").onclick = ()=>{ if(!isProTier()){ offerUpgrade(); return; } openAutoImg(); };
 document.getElementById("aiClose").onclick = ()=>{ if(!aiRunning) document.getElementById("autoImgModal").style.display = "none"; };
 document.getElementById("aiStop").onclick = ()=>{ aiStop = true; };
 document.getElementById("aiSkip").onclick = ()=>{ aiSkipNow = true; };
@@ -4651,10 +4684,12 @@ async function aiRun(){
   document.getElementById("aiOpts").style.display = "";
   renderAiMiss();
 }
+const FREE_PROD_MAX = 100;
 document.getElementById("pmSave").onclick = ()=>{
   const name = document.getElementById("pmName").value.trim();
   if(!name){ dlgAlert("Nama produk wajib diisi."); return; }
   const id = document.getElementById("pmId").value;
+  if(!id && !isProTier() && DB.products.length >= FREE_PROD_MAX){ dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return; }
   let catNameIn = document.getElementById("pmCat").value.trim() || "Lainnya";
   let cat = DB.categories.find(c=>c.name.toLowerCase()===catNameIn.toLowerCase());
   if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
@@ -4732,9 +4767,13 @@ document.getElementById("catList").addEventListener("click", e=>{
 });
 
 /* ============================================================ RIWAYAT */
+const FREE_TX_VIEW = 100;
 function renderRiwayat(){
   const box = document.getElementById("txList");
-  box.innerHTML = DB.transactions.length ? DB.transactions.map(tx=>`
+  const free = !isProTier();
+  const shown = free ? DB.transactions.slice(0, FREE_TX_VIEW) : DB.transactions;
+  const note = free && DB.transactions.length > FREE_TX_VIEW ? `<div class="card small muted" style="margin-bottom:10px">Menampilkan 100 transaksi terakhir dari ${DB.transactions.length}. Data lama tetap tersimpan — buka semua dengan Pro.</div>` : "";
+  box.innerHTML = note + (shown.length ? shown.map(tx=>`
     <div class="card">
       <div class="row wrap">
         <b>${new Date(tx.ts).toLocaleString("id-ID")}</b>
@@ -4749,7 +4788,7 @@ function renderRiwayat(){
         ${tx.voided?`<button class="btn sm" data-resume-tx="${tx.id}">✏️ Lanjutkan</button>`:`<button class="btn sm" data-reprint="${tx.id}">🖨 Cetak</button><button class="btn sm red" data-void="${tx.id}">Batalkan</button>`}
       </div>
       <div class="small muted" style="margin-top:6px">${tx.items.map(it=>`${esc(it.name)} ×${it.qty}`).join(" • ")}</div>
-    </div>`).join("") : `<div class="empty card">Belum ada transaksi.</div>`;
+    </div>`).join("") : `<div class="empty card">Belum ada transaksi.</div>`);
 }
 async function resumeVoidTx(tx){
   if(cart.length && !await dlgConfirm("Keranjang sekarang akan diganti dengan isi transaksi yang dibatalkan. Lanjutkan?", "Ganti")) return;
@@ -4844,7 +4883,7 @@ function renderCustPick(){
     list.map(c=>`<button class="btn block" data-pick="${c.id}">👤 ${esc(c.name)}${custDebt(c.id)>0?` — piutang ${rp(custDebt(c.id))}`:""}</button>`).join("");
 }
 function openCustPick(){ document.getElementById("cpSearch").value=""; renderCustPick(); openModal("custPickModal"); }
-document.getElementById("custBtn").addEventListener("click", openCustPick);
+document.getElementById("custBtn").addEventListener("click", ()=>{ if(!isProTier()){ offerUpgrade(); return; } openCustPick(); });
 document.getElementById("cpSearch").addEventListener("input", renderCustPick);
 document.getElementById("cpList").addEventListener("click", e=>{
   const b = e.target.closest("[data-pick]"); if(!b) return;
@@ -5891,7 +5930,8 @@ function homeMetricVal(key){
 }
 function renderBeranda(){
   const S = DB.settings;
-  const hk = homeEff(S.homeHero || "omzetHari", "omzetHari");
+  const freeHome = roleMode !== "kasir" && !isProTier();
+  const hk = freeHome ? "omzetHari" : homeEff(S.homeHero || "omzetHari", "omzetHari");
   const hv = homeMetricVal(hk);
   document.getElementById("homeHeroLabel").textContent = HOME_METRICS[hk].label;
   document.getElementById("homeOmzet").textContent = hv.v;
@@ -5899,7 +5939,8 @@ function renderBeranda(){
   const lowN = actProds().filter(p=>!p.noStock && p.stock <= DB.settings.lowStock).length;
   const card = (setKey, defMetric) => { const k = homeEff(S[setKey] || defMetric, defMetric); const m = HOME_METRICS[k]; const r = homeMetricVal(k);
     return `<div class="hcard${k==="stok" && lowN > 0 ? " warn" : ""}" data-hkey="${k}"><div class="dot" style="background:${m.tint}"><svg viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg></div><div><div class="v">${r.v}</div><div class="l">${m.label}</div></div><span class="chev">›</span></div>`; };
-  setHTML(document.getElementById("homeCards"), card("homeCard1","stok") + card("homeCard2","labaHari"));
+  setHTML(document.getElementById("homeCards"), freeHome ? "" : card("homeCard1","stok") + card("homeCard2","labaHari"));
+  const cfgB = document.getElementById("homeCfgBtn"); if(cfgB) cfgB.style.display = freeHome ? "none" : "";
   /* -72: bagian informatif Beranda */
   const kasir = roleMode === "kasir";
   const vt = validTx();
@@ -5929,10 +5970,12 @@ function renderBeranda(){
   setHTML(document.getElementById("homeTop"), top.length ? top.map((a,i)=>`<div class="hrow"><span class="rk">${i+1}</span><div><div class="tt">${esc(a.name)}</div><div class="ss">${a.qty} terjual</div></div><span class="val">${rp(a.rev)}</span></div>`).join("") : `<div class="ss" style="padding:8px 0; font-size:12.5px; color:var(--muted)">Belum ada penjualan hari ini.</div>`);
   const rec = [...vt].sort((a,b)=>b.ts-a.ts).slice(0,3);
   setHTML(document.getElementById("homeRecent"), rec.length ? rec.map(t=>{ const d = new Date(t.ts); const jam = String(d.getHours()).padStart(2,"0") + "." + String(d.getMinutes()).padStart(2,"0"); return `<div class="hrow"><span class="tm">${jam}</span><span class="meta">${esc(t.pay)} • ${t.items.reduce((s,i)=>s+i.qty,0)} item</span><span class="val">${rp(t.total)}</span></div>`; }).join("") : `<div class="ss" style="padding:8px 0; font-size:12.5px; color:var(--muted)">Belum ada transaksi.</div>`);
-  document.getElementById("homeChartSec").style.display = kasir ? "none" : "";
-  document.getElementById("homeTopSec").style.display = kasir ? "none" : "";
-  document.getElementById("homeRecentSec").style.display = kasir ? "none" : "";
-  document.querySelectorAll(".home-short .home-tile").forEach(t => { t.style.display = (kasir && ["pelanggan","pengaturan"].includes(t.dataset.goto)) ? "none" : ""; });
+  document.getElementById("homeChartSec").style.display = (kasir || freeHome) ? "none" : "";
+  document.getElementById("homeTopSec").style.display = (kasir || freeHome) ? "none" : "";
+  document.getElementById("homeRecentSec").style.display = (kasir || freeHome) ? "none" : "";
+  document.getElementById("homeAlertSec").style.display = freeHome ? "none" : "";
+  document.querySelectorAll(".home-short .home-tile").forEach(t => { t.style.display = ((kasir && ["pelanggan","pengaturan"].includes(t.dataset.goto)) || (freeHome && t.dataset.goto === "pelanggan")) ? "none" : ""; });
+  paintHomeTier();
   const hb = document.getElementById("homeHoldBadge"); hb.textContent = DB.held.length; hb.style.display = DB.held.length ? "" : "none";
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
   const dm = document.getElementById("drawerMail"); if(dm) dm.textContent = currentUser ? currentUser.email : (offlineMode ? offlineEmail : "");
@@ -6265,9 +6308,11 @@ document.getElementById("pinForgot").addEventListener("click", async ()=>{
 });
 /* ----- pengait UI Mode Kasir ----- */
 document.getElementById("setPinBtn").addEventListener("click", async ()=>{
+  if(!isProTier()){ offerUpgrade(); return; }
   if(await pinAsk("set")) dlgAlert("PIN kasir disimpan.");
 });
 async function enterCashierFlow(){
+  if(!isProTier()){ offerUpgrade(); return; }
   if(!DB.settings.cashierPinHash){
     if(!await pinAsk("set")) return;
   }
@@ -6399,9 +6444,61 @@ function subInfo(){
   if(planUntil > now) return {state:"aktif", until:planUntil};
   const verifiedAt = DB.settings.verifiedAt || 0;
   if(currentUser && !currentUser.emailVerified && !verifiedAt && created >= VERIFY_GATE_SINCE) return {state:"belum-verifikasi"};
-  const trialEnd = (verifiedAt || created) + TRIAL_DAYS * SUB_DAY;
-  if(now < trialEnd) return {state:"trial", daysLeft:Math.max(1, Math.ceil((trialEnd - now) / SUB_DAY))};
-  return {state:"berakhir"};
+  const t = tierInfo();
+  if(t.tier === "cicip") return {state:"cicip", daysLeft:t.daysLeft, until:t.until};
+  return {state:"free"};
+}
+/* ---------- Freemium (build -87, ADR-0004) ----------
+   Tier akun: "pro" (planUntil aktif), "cicip" (Cicip Pro berjalan),
+   selain itu "free". settings.fmV menandai akun sudah bermigrasi ke
+   model freemium; cicipEnd/cicipUsed mencatat jatah Cicip Pro 1x. */
+const CICIP_DAYS = 14;
+function fmMigrate(){
+  const s = DB.settings;
+  if(!s || s.fmV) return;
+  const now = serverNowFloor();
+  s.fmV = 87;
+  if(!((s.planUntil || 0) > now)){
+    const base = s.verifiedAt || s.createdAt || 0;
+    const end = base ? base + TRIAL_DAYS * SUB_DAY : 0;
+    if(end > now){ s.cicipEnd = end; s.cicipUsed = true; }
+  }
+  save();
+}
+function tierInfo(){
+  const now = serverNowFloor();
+  const s = DB.settings;
+  if((s.planUntil || 0) > now) return {tier:"pro", until:s.planUntil};
+  if((s.cicipEnd || 0) > now) return {tier:"cicip", until:s.cicipEnd, daysLeft:Math.max(1, Math.ceil((s.cicipEnd - now) / SUB_DAY))};
+  return {tier:"free"};
+}
+function isProTier(){ const t = tierInfo().tier; return t === "pro" || t === "cicip"; }
+function cicipAvailable(){ return !DB.settings.cicipUsed && !(DB.settings.cicipEnd > 0); }
+async function startCicip(){
+  if(!cicipAvailable()) return false;
+  DB.settings.cicipUsed = true;
+  DB.settings.cicipEnd = serverNowFloor() + CICIP_DAYS * SUB_DAY;
+  save(); pushNow(); renderSub(); renderAll();
+  await dlgAlert("Cicip Pro aktif — semua fitur terbuka 14 hari.");
+  return true;
+}
+async function offerUpgrade(){
+  if(cicipAvailable()){
+    if(await dlgConfirm("Fitur Pro. Coba gratis 14 hari?", "Coba Pro Gratis")){ await startCicip(); return; }
+    gotoPage("langganan"); return;
+  }
+  if(await dlgConfirm("Fitur Pro. Berlangganan untuk membuka.", "Lihat Paket")) gotoPage("langganan");
+}
+function paintHomeTier(){
+  const el = document.getElementById("homeTier");
+  if(!el) return;
+  if(roleMode === "kasir"){ el.style.display = "none"; return; }
+  const info = subInfo();
+  el.style.display = "";
+  if(info.state === "aktif") el.textContent = "Pro — aktif s/d " + new Date(info.until).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) + " ›";
+  else if(info.state === "cicip") el.textContent = "Cicip Pro — sisa " + info.daysLeft + " hari ›";
+  else if(info.state === "belum-verifikasi") el.textContent = "Verifikasi email dulu ›";
+  else el.textContent = cicipAvailable() ? "Versi Gratis — Coba Pro Gratis 14 hari ›" : "Versi Gratis — Berlangganan Pro ›";
 }
 const ADMIN_EMAIL = "knodelta785@gmail.com";
 const ADMIN_WA = "6281288246154";
@@ -6412,52 +6509,63 @@ function setWaLink(a, req){
   a.href = "https://wa.me/" + ADMIN_WA + "?text=" + encodeURIComponent(msg);
 }
 function renderSub(){
+  fmMigrate();
   const info = subInfo();
   const req = DB.settings.subRequest || null;
   const el = document.getElementById("subStatus");
   const payBox = document.getElementById("subPayBox");
+  const fmtD = ts => new Date(ts).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"});
   if(info.state === "belum-verifikasi") {
-    if(el) el.textContent = "Verifikasi email untuk memulai masa percobaan 14 hari.";
+    if(el) el.textContent = "Verifikasi email untuk mengaktifkan akun.";
     if(payBox) payBox.style.display = "none";
   } else if(info.state === "aktif"){
-    if(el) el.textContent = "Aktif sampai " + new Date(info.until).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) + ".";
+    if(el) el.textContent = "Pro — aktif sampai " + fmtD(info.until) + ".";
     if(payBox) payBox.style.display = "none";
   } else if(req){
     if(el) el.textContent = "Menunggu pembayaran — " + req.plan + " · " + rp(req.price) + ".";
     if(payBox){ payBox.style.display = ""; setWaLink(document.getElementById("subWaBtn"), req); }
+  } else if(info.state === "cicip"){
+    if(el) el.textContent = "Cicip Pro — sisa " + info.daysLeft + " hari.";
+    if(payBox) payBox.style.display = "none";
   } else {
-    if(el) el.textContent = info.state === "trial" ? "Percobaan gratis — sisa " + info.daysLeft + " hari." : "Masa percobaan berakhir.";
+    if(el) el.textContent = "Versi Gratis.";
     if(payBox) payBox.style.display = "none";
   }
+  const cb = document.getElementById("cicipBtn");
+  if(cb) cb.style.display = info.state === "free" && cicipAvailable() ? "" : "none";
   const sb = document.getElementById("subBar");
-  if(sb){ sb.style.width = info.state === "aktif" ? "100%" : Math.max(4, Math.min(100, (info.daysLeft || 0) / TRIAL_DAYS * 100)) + "%"; sb.style.background = info.state === "berakhir" ? "var(--red)" : "var(--accent)"; }
+  if(sb){ sb.style.width = info.state === "aktif" ? "100%" : info.state === "cicip" ? Math.max(4, Math.min(100, (info.daysLeft || 0) / CICIP_DAYS * 100)) + "%" : "0%"; sb.style.background = "var(--accent)"; }
   const pw = document.getElementById("paywall");
-  if(pw){ pw.classList.toggle("show", info.state === "berakhir" || info.state === "belum-verifikasi"); pw.classList.toggle("verify", info.state === "belum-verifikasi"); }
+  if(pw){ pw.classList.toggle("show", info.state === "belum-verifikasi"); pw.classList.toggle("verify", info.state === "belum-verifikasi"); }
   const pwH = pw ? pw.querySelector("h2") : null;
-  if(pwH) pwH.textContent = info.state === "belum-verifikasi" ? "Verifikasi Email Dulu" : "Masa Percobaan Berakhir";
+  if(pwH) pwH.textContent = "Verifikasi Email Dulu";
   const pwMsg = document.getElementById("pwMsg");
-  if(pwMsg) pwMsg.textContent = info.state === "belum-verifikasi" ? "Klik tautan verifikasi di emailmu, lalu ketuk tombol Sudah Verifikasi di bilah atas. Masa percobaan 14 hari mulai sesudah verifikasi." : (req ? "Permintaan terkirim — bayar lalu kirim bukti via WhatsApp." : "Berlangganan untuk melanjutkan.");
+  if(pwMsg) pwMsg.textContent = "Klik tautan verifikasi di emailmu, lalu ketuk tombol Sudah Verifikasi di bilah atas.";
   const pwWa = document.getElementById("pwWaBtn");
-  if(pwWa){ pwWa.style.display = req ? "" : "none"; if(req) setWaLink(pwWa, req); }
+  if(pwWa) pwWa.style.display = "none";
   const del = document.getElementById("pwDelete");
   if(del) del.style.display = currentUser ? "" : "none";
-  const fmtD = ts => new Date(ts).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"});
   const dsb = document.getElementById("drawerSub");
   if(dsb){
-    if(info.state === "aktif"){ dsb.textContent = "Aktif s/d " + fmtD(info.until); dsb.className = "dsub"; }
+    if(info.state === "aktif"){ dsb.textContent = "Pro s/d " + fmtD(info.until); dsb.className = "dsub"; }
     else if(req){ dsb.textContent = "Menunggu pembayaran"; dsb.className = "dsub warn"; }
-    else if(info.state === "trial"){ dsb.textContent = "Trial — sisa " + info.daysLeft + " hari"; dsb.className = "dsub warn"; }
+    else if(info.state === "cicip"){ dsb.textContent = "Cicip Pro — sisa " + info.daysLeft + " hari"; dsb.className = "dsub warn"; }
     else if(info.state === "belum-verifikasi"){ dsb.textContent = "Belum verifikasi email"; dsb.className = "dsub warn"; }
-    else { dsb.textContent = "Langganan berakhir"; dsb.className = "dsub bad"; }
+    else { dsb.textContent = "Versi Gratis"; dsb.className = "dsub warn"; }
   }
   const sw = document.getElementById("subWarn");
-  if(info.state === "berakhir"){
-    const expiry = (DB.settings.planUntil || 0) > 0 ? DB.settings.planUntil : (DB.settings.createdAt || Date.now()) + TRIAL_DAYS * SUB_DAY;
-    const delTxt = "Data toko akan dihapus pada " + fmtD(expiry + 40 * SUB_DAY) + " bila tidak diperpanjang.";
-    if(sw){ sw.textContent = "⚠ Langganan berakhir sejak " + fmtD(expiry) + ". " + delTxt; sw.style.display = ""; }
-    if(pwMsg && !req) pwMsg.textContent = "Berlangganan untuk melanjutkan. " + delTxt;
-  } else if(sw) sw.style.display = "none";
+  if(sw) sw.style.display = "none";
+  paintHomeTier();
 }
+document.getElementById("cicipBtn").addEventListener("click", async ()=>{
+  if(!cicipAvailable()) return;
+  if(await dlgConfirm("Aktifkan Cicip Pro gratis 14 hari? Hanya bisa 1 kali.", "Aktifkan")) await startCicip();
+});
+document.getElementById("homeTier").addEventListener("click", ()=>{
+  const info = subInfo();
+  if(info.state === "free" && cicipAvailable()){ offerUpgrade(); return; }
+  gotoPage("langganan");
+});
 /* ----- Harga paket & voucher (diatur admin, tersimpan di config/pricing) ----- */
 const PRICING_DEFAULT = {plans: {"30": {price: 50000, disc: 0}, "180": {price: 250000, disc: 0}, "365": {price: 450000, disc: 0}}, vouchers: []};
 let PRICING = JSON.parse(JSON.stringify(PRICING_DEFAULT));
@@ -6650,10 +6758,13 @@ document.getElementById("subCancelBtn").addEventListener("click", async ()=>{
 /* ---------- Panel Admin ---------- */
 function shopStatusText(s){
   const now = Date.now();
-  if((s.planUntil || 0) > now) return "Aktif s/d " + new Date(s.planUntil).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"});
-  const trialEnd = (s.createdAt || now) + TRIAL_DAYS * SUB_DAY;
-  if(now < trialEnd) return "Trial — sisa " + Math.max(1, Math.ceil((trialEnd - now) / SUB_DAY)) + " hari";
-  return "Berakhir";
+  if((s.planUntil || 0) > now) return "Pro s/d " + new Date(s.planUntil).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"});
+  if((s.cicipEnd || 0) > now) return "Cicip Pro — sisa " + Math.max(1, Math.ceil((s.cicipEnd - now) / SUB_DAY)) + " hari";
+  if(!s.fmV){
+    const trialEnd = (s.verifiedAt || s.createdAt || now) + TRIAL_DAYS * SUB_DAY;
+    if(now < trialEnd) return "Trial lama — sisa " + Math.max(1, Math.ceil((trialEnd - now) / SUB_DAY)) + " hari";
+  }
+  return "Gratis";
 }
 let admAllRows = [];
 function renderAdmShops(){
@@ -6666,10 +6777,7 @@ function renderAdmShops(){
   if(q) cards = cards.filter(c => c.primary.shop.toLowerCase().includes(q) || c.primary.email.toLowerCase().includes(q) || c.others.some(o => o.shop.toLowerCase().includes(q)));
   cards.sort((a, b) => (b.primary.upd || 0) - (a.primary.upd || 0));
   shopBox.innerHTML = cards.length ? cards.map(c => { const r = c.primary; const st = shopStatusText(r);
-    const nowA = Date.now();
-    const expiryA = (r.planUntil || 0) > 0 ? r.planUntil : (r.createdAt || nowA) + TRIAL_DAYS * SUB_DAY;
-    const expDays = Math.floor((nowA - expiryA) / SUB_DAY);
-    const delFlag = st === "Berakhir" && expDays >= 30 ? `<div style="margin:0 0 6px"><span class="badge warn">\u26a0 Data dihapus ${fmtD(expiryA + 40 * SUB_DAY)}</span></div>` : "";
+    const delFlag = "";
     const metaA = `<div class="small muted">Dibuat ${fmtD(r.createdAt)}${r.upd ? " \u2022 Aktif terakhir " + fmtD(r.upd) : ""}${r.txV === 2 ? "" : " \u2022 Data belum migrasi"}</div>`;
     const othersHtml = c.others.map(o => `<div class="small" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border)"><span class="muted">Dokumen lain: <b>${esc(o.shop)}</b> \u2022 Dibuat ${fmtD(o.createdAt)} \u2022 Aktif terakhir ${fmtD(o.upd)}</span> <button class="btn sm" data-adm="give" data-uid="${o.uid}" data-days="30">+1 Bln</button> <button class="btn sm" style="color:var(--red)" data-adm="del" data-uid="${o.uid}">Hapus</button></div>`).join("");
     const orphanDel = !c.others.length && !r.email.includes("@") ? `<div style="margin-top:8px"><button class="btn sm" style="color:var(--red)" data-adm="del" data-uid="${r.uid}">Hapus Dokumen</button></div>` : "";
@@ -6802,7 +6910,10 @@ document.getElementById("page-admin").addEventListener("click", e=>{
 document.getElementById("admRefresh").addEventListener("click", loadAdmin);
 
 (function init(){
-  if(!DB.settings.createdAt){ DB.settings.createdAt = Date.now(); save(); }
+  /* createdAt pertama kali dibuat oleh build -87 = akun lahir di model
+     freemium: tandai fmV sekarang juga agar fmMigrate tidak
+     menganggapnya akun trial lama (cicip harus diaktifkan user). */
+  if(!DB.settings.createdAt){ DB.settings.createdAt = Date.now(); DB.settings.fmV = 87; save(); }
   applyTheme(); syncSettingsForm(); applyRole(); renderSub();
   const now = new Date();
   document.getElementById("repFrom").value = todayStr(new Date(now.getFullYear(), now.getMonth(), 1));
