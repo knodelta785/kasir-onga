@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261206-92";
+var APP_BUILD = "20261206-93";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -383,6 +383,26 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .promo-price .prow{display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:600; padding:2px 0; min-height:24px}
 .promo-badge{background:var(--accent); color:#fff; font-size:9px; font-weight:800; letter-spacing:.05em; border-radius:99px; padding:3px 8px}
 .promo-per{font-size:10.5px; color:var(--muted, #64748b); margin-top:4px}
+/* Galeri tampilan Pro (build -93): geser horizontal di dalam wadahnya sendiri */
+.promo-gallery{margin-top:14px}
+.promo-track{display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:2px}
+.promo-track::-webkit-scrollbar{display:none}
+.promo-slide{flex:0 0 68%; scroll-snap-align:center; margin:0}
+.promo-slide img{width:100%; aspect-ratio:.82; object-fit:cover; object-position:top center; display:block; border-radius:14px; border:1px solid var(--border); background:var(--surface)}
+.promo-slide figcaption{padding:8px 2px 0}
+.promo-slide figcaption b{display:block; font-size:13px}
+.promo-slide figcaption span{font-size:11.5px; color:var(--muted, #64748b)}
+.promo-dots{display:flex; justify-content:center; gap:6px; margin-top:10px}
+.promo-dots button{width:8px; height:8px; border-radius:99px; border:none; padding:0; background:color-mix(in srgb, var(--muted, #64748b) 40%, transparent); cursor:pointer; transition:all .2s}
+.promo-dots button.active{width:20px; background:var(--accent)}
+/* Banner spotlight Pro di Beranda (build -93): hanya tier Free; cicip versi tenang */
+.home-tier{width:100%; margin:0 0 10px; text-align:left; cursor:pointer; font:inherit}
+.home-tier.calm{display:block; padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font-weight:700; font-size:13px}
+.home-tier.spotlight{display:flex; align-items:center; gap:12px; padding:14px 16px; border:none; border-radius:16px; color:#fff; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000))}
+.home-tier .ht-main{flex:1; min-width:0}
+.home-tier .ht-title{display:block; font-size:16px; font-weight:800}
+.home-tier .ht-sub{display:block; font-size:12px; opacity:.92; margin-top:2px}
+.home-tier .ht-cta{flex:none; background:#fff; color:var(--accent); font-weight:800; font-size:12.5px; border-radius:99px; padding:8px 14px}
 
 /* Produk: tanpa kotak — ubin gambar lembut, teks mengalir di bawahnya */
 .prod{background:transparent; border:none; box-shadow:none; border-radius:0; padding:4px 3px; color:var(--text)}
@@ -967,7 +987,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <div class="hh-omzet" id="homeOmzet">Rp0</div>
       <div class="hh-sub" id="homeSub">0 transaksi hari ini</div>
     </div>
-    <button id="homeTier" style="display:none; width:100%; margin:0 0 10px; padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font-weight:700; font-size:13px; text-align:left; cursor:pointer"></button>
+    <button id="homeTier" class="home-tier calm" style="display:none"></button>
     <div class="home-cards" id="homeCards"></div>
     <div class="hsec" id="homeChartSec" data-hgo="laporan" data-hsc="lapHero">
       <div class="hsec-head"><h3>Omzet 7 Hari Terakhir</h3><span class="hchip" id="homeChartChip"></span></div>
@@ -1441,6 +1461,32 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <h3>Kasir Onga Pro</h3>
       <p>Semua fitur Pro untuk usaha Anda.</p>
       <button class="promo-x" id="promoX" aria-label="Tutup"><span>✕</span></button>
+    </div>
+    <div class="promo-gallery">
+      <div class="promo-track" id="promoTrack">
+        <figure class="promo-slide">
+          <img src="img/pro-beranda.jpg" alt="Tampilan Beranda Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Beranda</b><span>Omzet dan stok toko Anda terpantau sekali lihat.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-insight.jpg" alt="Tampilan Insight Bisnis Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Insight Bisnis</b><span>Skor kesehatan toko dan prioritas untuk Anda.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-laporan.jpg" alt="Tampilan Laporan Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Laporan</b><span>Omzet, laba, dan arus kas tercatat rapi.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-analisa.jpg" alt="Tampilan Analisa Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Analisa</b><span>Produk terlaris dan tren penjualan toko Anda.</span></figcaption>
+        </figure>
+      </div>
+      <div class="promo-dots" id="promoDots">
+        <button class="active" data-slide="0" aria-label="Lihat Beranda"></button>
+        <button data-slide="1" aria-label="Lihat Insight Bisnis"></button>
+        <button data-slide="2" aria-label="Lihat Laporan"></button>
+        <button data-slide="3" aria-label="Lihat Analisa"></button>
+      </div>
     </div>
     <div class="promo-group">
       <h4>Penjualan</h4>
@@ -6606,6 +6652,7 @@ function showProPromo(reason){
   const tb = document.getElementById("promoTrialBtn");
   if(tb) tb.style.display = cicipAvailable() ? "" : "none";
   openModal("promoModal");
+  if(window.__promoGalleryReset) window.__promoGalleryReset();
   return true;
 }
 function closeProPromo(){ const m = document.getElementById("promoModal"); if(m) m.classList.remove("open"); }
@@ -6622,11 +6669,21 @@ function paintHomeTier(){
   if(!el) return;
   if(roleMode === "kasir"){ el.style.display = "none"; return; }
   const info = subInfo();
+  if(info.state === "aktif"){ el.style.display = "none"; return; } /* Pro: tanpa banner (build -93) */
   el.style.display = "";
-  if(info.state === "aktif") el.textContent = "Pro — aktif s/d " + new Date(info.until).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) + " ›";
-  else if(info.state === "cicip") el.textContent = "Uji Coba Pro — sisa " + info.daysLeft + " hari ›";
-  else if(info.state === "belum-verifikasi") el.textContent = "Verifikasi email dulu ›";
-  else el.textContent = cicipAvailable() ? "Versi Gratis — Coba Pro Gratis ›" : "Versi Gratis — Lihat Pro ›";
+  if(info.state === "cicip"){
+    el.className = "home-tier calm";
+    el.textContent = "Uji Coba Pro — sisa " + info.daysLeft + " hari ›";
+  } else if(info.state === "belum-verifikasi"){
+    el.className = "home-tier calm";
+    el.textContent = "Verifikasi email dulu ›";
+  } else if(cicipAvailable()){
+    el.className = "home-tier spotlight";
+    el.innerHTML = "<span class=\"ht-main\"><span class=\"ht-title\">Kasir Onga Pro</span><span class=\"ht-sub\">Coba Pro gratis 14 hari. Semua fitur terbuka.</span></span><span class=\"ht-cta\">Coba Gratis</span>";
+  } else {
+    el.className = "home-tier spotlight";
+    el.innerHTML = "<span class=\"ht-main\"><span class=\"ht-title\">Kasir Onga Pro</span><span class=\"ht-sub\">Semua fitur Pro untuk usaha Anda.</span></span><span class=\"ht-cta\">Lihat Pro</span>";
+  }
 }
 const ADMIN_EMAIL = "knodelta785@gmail.com";
 const ADMIN_WA = "6281288246154";
@@ -6715,6 +6772,31 @@ document.getElementById("lihatProBtn").addEventListener("click", ()=>{ showProPr
 document.getElementById("promoX").addEventListener("click", closeProPromo);
 document.getElementById("promoLaterBtn").addEventListener("click", ()=>{ promoMuted = true; closeProPromo(); });
 document.getElementById("promoModal").addEventListener("click", e=>{ if(e.target.id === "promoModal") closeProPromo(); });
+/* Galeri tampilan Pro (build -93): dots mengikuti posisi geser; ketuk dot melompat ke gambar. */
+(function(){
+  const track = document.getElementById("promoTrack");
+  const dotsBox = document.getElementById("promoDots");
+  if(!track || !dotsBox) return;
+  const dots = [...dotsBox.querySelectorAll("button")];
+  const slides = [...track.querySelectorAll(".promo-slide")];
+  function setActive(i){ dots.forEach((d, j)=>d.classList.toggle("active", i === j)); }
+  let ticking = false;
+  track.addEventListener("scroll", ()=>{
+    if(ticking) return; ticking = true;
+    requestAnimationFrame(()=>{
+      ticking = false;
+      let best = 0, bestDist = Infinity;
+      slides.forEach((s, i)=>{ const d2 = Math.abs((s.offsetLeft + s.offsetWidth / 2) - (track.scrollLeft + track.clientWidth / 2)); if(d2 < bestDist){ bestDist = d2; best = i; } });
+      setActive(best);
+    });
+  }, {passive:true});
+  dots.forEach((d, i)=>d.addEventListener("click", ()=>{
+    const s = slides[i]; if(!s) return;
+    track.scrollTo({left: s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2, behavior:"smooth"});
+    setActive(i);
+  }));
+  window.__promoGalleryReset = function(){ track.scrollLeft = 0; setActive(0); };
+})();
 document.getElementById("promoSubBtn").addEventListener("click", ()=>{ closeProPromo(); gotoPage("langganan"); });
 document.getElementById("promoTrialBtn").addEventListener("click", async ()=>{
   if(!cicipAvailable()) return;
