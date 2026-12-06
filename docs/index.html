@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261206-89";
+var APP_BUILD = "20261206-92";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -483,6 +483,8 @@ body[data-page="kasir"] .headsearch{display:flex}
 .paywall{position:fixed; inset:0; z-index:80; display:none; align-items:flex-start; justify-content:center; overflow-y:auto; padding:30px 16px; background:linear-gradient(160deg, var(--accent-dark), var(--accent))}
 #paywall.verify .planbtn, #paywall.verify .pwsteps, #paywall.verify .pwinner > .row, #paywall.verify #pwVMsg {display:none !important}
 #paywall.verify #pwFoot{display:none !important}
+#pwVerifyBox{display:none}
+#paywall.verify #pwVerifyBox{display:block}
 .paygrid button.locked{opacity:.45}
 .paywall.show{display:flex}
 .pwinner{width:100%; max-width:400px; text-align:center; color:#fff}
@@ -915,7 +917,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
   </div>
 </header>
 <div class="verifybar" id="verifyBar" style="display:none">
-  <span style="flex:1">Verifikasi emailmu — cek inbox/spam.</span>
+  <span style="flex:1">Verifikasi email Anda — cek inbox/spam.</span>
   <button class="btn sm" id="vbResend">Kirim Ulang</button>
   <button class="btn sm" id="vbRefresh">Sudah Verifikasi</button>
 </div>
@@ -1050,7 +1052,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
             <button type="button" class="chip" data-cash="1000"><span class="nrp">RUPIAH</span><span class="nval">1.000</span><span class="nname">SERIBU</span></button>
             <button type="button" class="chip" data-cash="500"><span class="nrp">KOIN · RUPIAH</span><span class="nval">500</span><span class="nname">LIMA RATUS</span></button>
           </div>
-          <div style="font-size:11px; color:var(--muted); margin-top:6px">Tekan lama tombol nominal untuk mengurangi.</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:6px">Tekan lama untuk mengurangi.</div>
           <div class="totrow" style="margin-top:6px"><span>Kembalian</span><b id="ctChange">Rp0</b></div>
         </div>
         <div class="grid payfoot" style="margin-top:12px">
@@ -1186,12 +1188,12 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
 
   <!-- ================= ANALISA ================= -->
   <section class="page" id="page-analisa">
-    <h2>Analisa — untuk Tim Marketing</h2>
+    <h2>Analisa</h2>
     <div class="row wrap">
       <button class="btn primary" id="expWeekly">⬇ Excel Mingguan</button>
       <button class="btn primary" id="expMonthly">⬇ Excel Bulanan</button>
-      <button class="btn" id="expRawCsv">⬇ Data Mentah CSV (siap pivot)</button>
-      <button class="btn" id="expRawXls">⬇ Data Mentah Excel</button>
+      <button class="btn" id="expRawCsv">⬇ Unduh CSV</button>
+      <button class="btn" id="expRawXls">⬇ Unduh Excel</button>
     </div>
     <div class="statgrid" style="margin-top:14px" id="anaStats"></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); margin-top:12px">
@@ -1270,12 +1272,12 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <select id="setBtLogo"><option value="teks">Teks saja (nama toko)</option><option value="gambar">Logo hitam-putih</option></select>
       <label style="display:flex; gap:8px; align-items:center; margin-top:10px"><input type="checkbox" id="setAutoPrint" style="width:auto; margin:0"> Cetak otomatis setelah bayar</label>
       <button class="btn block" id="btTestBtn" type="button" style="margin-top:8px">Tes Cetak Bluetooth</button>
-      <p class="small muted" id="btNote" style="margin:6px 0 0">Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi).</p>
+      <p class="small muted" id="btNote" style="margin:6px 0 0">Pasangkan printer lewat Bluetooth HP. Struk tercetak langsung, tanpa WiFi.</p>
     </div>
     
     <div class="card">
       <h3 style="margin-top:0">Mode Kasir</h3>
-      <p class="small muted" style="margin:0 0 10px">Kasir hanya bisa jualan &amp; lihat produk.</p>
+      <p class="small muted" style="margin:0 0 10px">Kasir hanya bisa berjualan dan melihat produk.</p>
       <p class="small muted" id="pinStatus" style="margin:0 0 10px">PIN belum diatur.</p>
       <div class="row">
         <button class="btn block" id="setPinBtn">Atur PIN Kasir</button>
@@ -1312,7 +1314,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     </div>
     <div class="card">
       <h3 style="margin-top:0">Zona Bahaya</h3>
-      <p class="small muted" style="margin-top:0">Hapus akun dan semua datanya dari server. Tidak bisa kembali.</p>
+      <p class="small muted" style="margin-top:0">Hapus akun dan semua data. Tidak bisa kembali.</p>
       <button class="btn red block" id="delAccountBtn">Hapus Akun &amp; Data</button>
     </div>
   </section>
@@ -1380,7 +1382,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     </div>
     <div class="card" style="margin-top:14px">
       <h3 style="margin-top:0">Pencarian Foto (Serper — Gambar Google)</h3>
-      <p class="small muted" style="margin:0 0 8px">Kunci pusat — hanya akun admin. Pemilik toko memakai kunci pribadinya di Pengaturan.</p>
+      <p class="small muted" style="margin:0 0 8px">Khusus admin. Kunci pribadi toko ada di Pengaturan.</p>
       <label>API Key Serper</label>
       <input id="admSKey" type="text" placeholder="Kunci dari serper.dev" autocomplete="off">
       <button class="btn primary block" id="admSSave" style="margin-top:10px">Simpan Pencarian Foto</button>
@@ -1414,6 +1416,10 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <img src="logo-full.png" alt="Kasir Onga" class="pwlogo">
     <h2>Masa Percobaan Berakhir</h2>
     <p id="pwMsg">Berlangganan untuk melanjutkan.</p>
+    <div id="pwVerifyBox">
+      <button class="btn block" id="pwVerifiedBtn" style="background:#fff; color:var(--accent); font-weight:800; margin-bottom:8px">Sudah Verifikasi</button>
+      <button class="btn block" id="pwResendBtn" style="background:rgba(255,255,255,.15); color:#fff">Kirim Ulang Email Verifikasi</button>
+    </div>
     <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
     <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">sekitar Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
     <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan · sekitar Rp1.250/hari</span></span><span class="ppr"><b>Rp450.000</b></span></button>
@@ -1424,8 +1430,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <p class="small" id="pwVMsg" style="display:none; margin:0 0 8px; font-weight:700"></p>
     <div class="pwsteps"><b>1 · Pilih paket</b><span>→</span><b>2 · Bayar</b><span>→</span><b>3 · Kirim bukti via WhatsApp</b></div>
     <a class="btn block" id="pwWaBtn" href="#" target="_blank" rel="noopener" style="display:none; margin-bottom:8px; background:#fff; color:var(--accent); font-weight:800">Kirim Bukti via WhatsApp</a>
-    <button class="btn ghost block" id="pwDelete" style="color:#fca5a5; margin-top:12px; display:none">Hapus akun &amp; data saya</button>
-    <p class="small" id="pwFoot" style="color:rgba(255,255,255,.75); margin-top:10px">Tanpa berlangganan, akun dan datamu dihapus dari sistem.</p>
+    <p class="small" id="pwFoot" style="color:rgba(255,255,255,.75); margin-top:10px"></p>
   </div>
 </div>
 
@@ -1434,27 +1439,27 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
   <div class="sheet">
     <div class="promo-head">
       <h3>Kasir Onga Pro</h3>
-      <p>Seluruh fitur premium untuk kelancaran usaha Anda.</p>
+      <p>Semua fitur Pro untuk usaha Anda.</p>
       <button class="promo-x" id="promoX" aria-label="Tutup"><span>✕</span></button>
     </div>
     <div class="promo-group">
       <h4>Penjualan</h4>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Produk tanpa batas</b><span>Tambah produk sepuasnya, tidak dibatasi 100 produk.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Produk tanpa batas</b><span>Tidak dibatasi 100 produk.</span></div></div>
       <div class="promo-row"><span class="promo-check">✓</span><div><b>Semua metode pembayaran</b><span>Tunai, QRIS, Transfer, E-Wallet, dan Piutang.</span></div></div>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Diskon &amp; harga grosir bertingkat</b><span>Harga khusus untuk pelanggan grosir dan langganan.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Diskon &amp; harga grosir bertingkat</b><span>Harga khusus pelanggan grosir.</span></div></div>
     </div>
     <div class="promo-group">
       <h4>Toko</h4>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Struk profesional tanpa watermark</b><span>Struk bersih dengan logo dan nama toko Anda.</span></div></div>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Mode Kasir dengan PIN</b><span>Kasir hanya dapat berjualan; data toko tetap aman.</span></div></div>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Sinkronisasi banyak perangkat</b><span>Satu akun untuk seluruh HP dan tablet di toko.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Struk profesional tanpa watermark</b><span>Struk bersih dengan logo toko Anda.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Mode Kasir dengan PIN</b><span>Kasir hanya bisa berjualan.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Sinkronisasi banyak perangkat</b><span>Satu akun untuk semua HP di toko.</span></div></div>
     </div>
     <div class="promo-group">
       <h4>Kelola Usaha</h4>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Laporan &amp; Insight Bisnis</b><span>Pantau omzet, laba, dan stok yang mulai menipis.</span></div></div>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Riwayat transaksi tanpa batas</b><span>Seluruh transaksi tersimpan dan mudah dicari kembali.</span></div></div>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Pelanggan, Piutang &amp; Pembelian</b><span>Catat piutang pelanggan dan pembelian dari supplier.</span></div></div>
-      <div class="promo-row"><span class="promo-check">✓</span><div><b>Ekspor Excel &amp; Foto Otomatis</b><span>Unduh laporan ke Excel; foto produk dilengkapi otomatis.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Laporan &amp; Insight Bisnis</b><span>Pantau omzet, laba, dan stok menipis.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Riwayat transaksi tanpa batas</b><span>Semua riwayat tersimpan, mudah dicari.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Pelanggan, Piutang &amp; Pembelian</b><span>Catat piutang dan pembelian dari supplier.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Ekspor Excel &amp; Foto Otomatis</b><span>Laporan ke Excel, foto produk terisi otomatis.</span></div></div>
     </div>
     <div class="promo-price">
       <div class="prow"><span id="promoP30">1 Bulan — Rp50.000</span></div>
@@ -1501,7 +1506,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
 <div class="modal" id="pwModal" style="z-index:96">
   <div class="sheet">
     <h3 id="pwTitle" style="margin-top:0">Konfirmasi Password</h3>
-    <p class="small muted" style="margin-top:0">Ketik password akunmu dua kali.</p>
+    
     <label>Password</label>
     <input id="pw1" type="password" autocomplete="new-password" autocapitalize="off" placeholder="Password akun ini">
     <label>Ulangi password</label>
@@ -1528,7 +1533,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
 <div class="modal" id="autoImgModal" style="z-index:94">
   <div class="sheet" style="max-width:520px">
     <h3 style="margin:0 0 6px">Foto Otomatis dari Internet</h3>
-    <p class="small muted" id="aiInfo" style="margin:0">Mencari foto untuk produk yang belum punya foto, berdasarkan nama/barcode produk. Foto diunduh lalu dikompres ke dalam produk.</p>
+    <p class="small muted" id="aiInfo" style="margin:0">Foto dicari dari nama/barcode, untuk produk yang belum punya foto.</p>
     <div id="aiProgWrap" style="display:none; margin:12px 0 0">
       <div style="height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden"><div id="aiProg" style="height:100%; width:0%; background:var(--accent); transition:width .2s"></div></div>
       <p class="small" id="aiStatus" style="margin:6px 0 0"></p>
@@ -1546,7 +1551,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <button class="btn primary" id="aiStart" style="flex:1">Mulai Cari</button>
     </div>
     <div id="aiMissBox" style="display:none; margin-top:12px">
-      <p class="small" style="margin:0 0 6px">Tidak ditemukan — ubah namanya agar bisa dicari lagi:</p>
+      <p class="small" style="margin:0 0 6px">Tidak ditemukan — ubah namanya, lalu cari lagi:</p>
       <div id="aiMissList" style="display:flex; flex-wrap:wrap; gap:6px"></div>
     </div>
     <button class="btn ghost block" id="aiClear" style="margin-top:8px">🧹 Hapus Semua Foto Produk</button>
@@ -2869,7 +2874,7 @@ function enterOffline(){
   return true;
 }
 function initFirebase(){
-  if(!window.firebase || !FIREBASE_CONFIG.apiKey){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); updateAccountUI(); if(window.authShowErr) authShowErr("Tidak dapat terhubung ke server. Periksa internet, lalu muat ulang halaman."); } return; }
+  if(!window.firebase || !FIREBASE_CONFIG.apiKey){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); updateAccountUI(); if(window.authShowErr) authShowErr("Tidak terhubung ke server. Periksa internet, lalu muat ulang."); } return; }
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     let authAnswered = false;
@@ -2890,7 +2895,7 @@ function initFirebase(){
         showAuthGate(); setSync("Belum masuk");
       }
     });
-  }catch(e){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); if(window.authShowErr) authShowErr("Tidak dapat terhubung ke server. Periksa internet, lalu muat ulang halaman."); } }
+  }catch(e){ if(!enterOffline()){ showAuthGate(); setSync("Gagal terhubung"); if(window.authShowErr) authShowErr("Tidak terhubung ke server. Periksa internet, lalu muat ulang."); } }
 }
 function mergeArrById(loc, rem){
   const seen = {}, out = [];
@@ -3082,7 +3087,7 @@ function authErrText(e){
   if(c.includes("weak-password")) return "Password terlalu lemah.";
   if(c.includes("user-not-found")) return "Email ini belum terdaftar. Coba Daftar Toko Baru.";
   if(c.includes("invalid-credential") || c.includes("wrong-password")) return "Email atau password salah.";
-  if(c.includes("requires-recent-login")) return "Demi keamanan, keluar lalu masuk lagi, kemudian ulangi.";
+  if(c.includes("requires-recent-login")) return "Demi keamanan, keluar lalu masuk lagi.";
   if(c.includes("too-many-requests")) return "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
   if(c.includes("unauthorized-domain")) return "Domain ini belum diizinkan di Firebase (Authentication > Settings > Authorized domains).";
   if(c.includes("operation-not-allowed")) return "Login email/password belum diaktifkan di Firebase Console (Authentication > Sign-in method).";
@@ -3096,15 +3101,15 @@ async function authSubmit(){
   if(!pass){ authShowErr("Password wajib diisi."); return; }
   if(authMode === "register" && pass.length < 8){ authShowErr("Password minimal 8 karakter."); return; }
   if(authMode === "register" && pass !== document.getElementById("authPass2").value){ authShowErr("Password tidak sama. Ketik ulang yang sama."); return; }
-  if(authMode === "register" && isDisposableEmail(email)){ authShowErr("Email sekali pakai tidak bisa dipakai. Gunakan email aktif milikmu."); return; }
+  if(authMode === "register" && isDisposableEmail(email)){ authShowErr("Email sekali pakai tidak bisa dipakai. Gunakan email aktif."); return; }
   authShowOk("");
   const btn = document.getElementById("authSubmit");
   btn.disabled = true; btn.textContent = "Memproses...";
   try{
     if(authMode === "register"){
       await firebase.auth().createUserWithEmailAndPassword(email, pass);
-      try{ const cu = firebase.auth().currentUser; if(cu) await cu.sendEmailVerification(); }catch(e){}
-      setTimeout(()=>dlgAlert("Pendaftaran berhasil! Cek emailmu untuk verifikasi."), 700);
+      try{ const cu = firebase.auth().currentUser; if(cu){ await cu.sendEmailVerification(); lastVerifySentAt = Date.now(); } }catch(e){}
+      setTimeout(()=>dlgAlert("Pendaftaran berhasil. Cek email untuk verifikasi."), 700);
     } else {
       await firebase.auth().signInWithEmailAndPassword(email, pass);
     }
@@ -3808,15 +3813,15 @@ function finishBtScanNote(){
   const cur = btAddr();
   let ready = ""; try{ ready = localStorage.getItem(BT_KEY + ":ready") || ""; }catch(e){}
   if(cur && ready === cur) note.textContent = "Printer siap dipakai.";
-  else if(Object.keys(_btDevs).length) note.textContent = "Pilih printer di daftar di atas. Yang bertanda 'belum terpasang' akan dipasangkan saat dipilih.";
-  else note.textContent = "Tidak ada printer ditemukan. Pastikan printer menyala dan dekat HP, lalu ketuk ↻ Muat.";
+  else if(Object.keys(_btDevs).length) note.textContent = "Pilih printer di atas. Yang 'belum terpasang' dipasangkan saat dipilih.";
+  else note.textContent = "Printer tidak ditemukan. Nyalakan printer, dekatkan ke HP, lalu ketuk ↻ Muat.";
 }
 function startBtScan(){
   const note = document.getElementById("btNote");
   let r = "";
   try{ r = window.OngaAndroid.btScan(); }catch(e){}
-  if(r === "PERM"){ if(note) note.textContent = "Izin Bluetooth diminta — izinkan, lalu ketuk ↻ Muat."; return; }
-  if(r === "OFF"){ if(note) note.textContent = "Bluetooth HP mati — nyalakan dulu, lalu ketuk ↻ Muat."; return; }
+  if(r === "PERM"){ if(note) note.textContent = "Izinkan Bluetooth, lalu ketuk ↻ Muat."; return; }
+  if(r === "OFF"){ if(note) note.textContent = "Bluetooth mati. Nyalakan, lalu ketuk ↻ Muat."; return; }
   if(r !== "SCAN") return;
   btScanLast = Date.now();
   if(note) note.textContent = "Mencari printer Bluetooth di sekitar…";
@@ -3843,7 +3848,7 @@ function refreshBtList(){
   if(!(window.OngaAndroid && window.OngaAndroid.btList)){
     sel.innerHTML = '<option value="">' + (window.OngaAndroid ? "Perbarui APK untuk cetak Bluetooth" : "Hanya di aplikasi Android") + '</option>';
     sel.disabled = true;
-    if(window.OngaAndroid) note.textContent = "APK versi lama — perbarui aplikasi agar bisa memilih printer Bluetooth.";
+    if(window.OngaAndroid) note.textContent = "Perbarui aplikasi untuk memakai printer Bluetooth.";
     return;
   }
   sel.disabled = false;
@@ -3853,14 +3858,14 @@ function refreshBtList(){
     return;
   }
   const r = window.OngaAndroid.btList();
-  if(r === "PERM"){ note.textContent = "Izin Bluetooth diminta — izinkan, lalu ketuk ↻ Muat."; return; }
-  if(r === "OFF"){ note.textContent = "Bluetooth HP mati — nyalakan dulu, lalu ketuk ↻ Muat."; return; }
+  if(r === "PERM"){ note.textContent = "Izinkan Bluetooth, lalu ketuk ↻ Muat."; return; }
+  if(r === "OFF"){ note.textContent = "Bluetooth mati. Nyalakan, lalu ketuk ↻ Muat."; return; }
   let devs = []; try{ devs = JSON.parse(r || "[]"); }catch(e){}
   const cur = btAddr();
   devs.forEach(d => { _btDevs[d.address] = {name: d.name, bonded: true}; });
   sel.innerHTML = '<option value="">— Tidak memakai —</option>' + devs.map(d=>`<option value="${esc(d.address)}"${d.address===cur?" selected":""}>${esc(d.name)} (${esc(d.address)})</option>`).join("");
   let ready = ""; try{ ready = localStorage.getItem(BT_KEY + ":ready") || ""; }catch(e){}
-  note.textContent = (cur && ready === cur) ? "Printer siap dipakai." : (devs.length ? "Pasangkan printer di pengaturan Bluetooth HP dulu. Bila dipilih, Cetak Struk langsung ke printer ini (tanpa WiFi)." : "Belum ada perangkat terpasang. Pasangkan printer di pengaturan Bluetooth HP dulu.");
+  note.textContent = (cur && ready === cur) ? "Printer siap dipakai." : (devs.length ? "Pasangkan printer lewat Bluetooth HP. Struk tercetak langsung, tanpa WiFi." : "Belum ada perangkat. Pasangkan printer lewat Bluetooth HP.");
   maybeScanBt(false);
 }
 function receiptText(tx){
@@ -3998,11 +4003,11 @@ async function printLastReceipt(auto){
   }
   if(auto) return; // cetak otomatis hanya lewat Bluetooth; tanpa printer tidak mengganggu kasir
   if(inApp && !hasBt){
-    await dlgAlert("APK versi lama belum mendukung cetak Bluetooth. Perbarui aplikasi, lalu pilih printer di Pengaturan. Struk dicetak lewat cara biasa.");
+    await dlgAlert("APK lama belum mendukung Bluetooth. Perbarui aplikasi. Struk dicetak dengan cara biasa.");
     systemPrintReceipt(); return;
   }
   if(inApp && !addr){
-    const go = await dlgShow("Printer Bluetooth belum dipilih. Pilih dulu di Pengaturan agar struk langsung tercetak di printer kasir.", "Ke Pengaturan", "Cetak Biasa");
+    const go = await dlgShow("Printer Bluetooth belum dipilih. Pilih di Pengaturan.", "Ke Pengaturan", "Cetak Biasa");
     if(go){ closeModals(); gotoPage("pengaturan"); return; }
     systemPrintReceipt(); return;
   }
@@ -4435,7 +4440,7 @@ document.getElementById("importGo").onclick = ()=>{
   const {cand, skipped, dups} = importData;
   if(!isProTier() && DB.products.length + cand.length > FREE_PROD_MAX){
     document.getElementById("importModal").style.display = "none"; importData = null;
-    dlgAlert("Versi Gratis membatasi jumlah produk hingga 100 produk.").then(()=>offerUpgrade()); return;
+    dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return;
   }
   const catCache = {};
   const catIdFor = nm => {
@@ -4749,7 +4754,7 @@ document.getElementById("pmSave").onclick = ()=>{
   const name = document.getElementById("pmName").value.trim();
   if(!name){ dlgAlert("Nama produk wajib diisi."); return; }
   const id = document.getElementById("pmId").value;
-  if(!id && !isProTier() && DB.products.length >= FREE_PROD_MAX){ dlgAlert("Versi Gratis membatasi jumlah produk hingga 100 produk.").then(()=>offerUpgrade()); return; }
+  if(!id && !isProTier() && DB.products.length >= FREE_PROD_MAX){ dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return; }
   let catNameIn = document.getElementById("pmCat").value.trim() || "Lainnya";
   let cat = DB.categories.find(c=>c.name.toLowerCase()===catNameIn.toLowerCase());
   if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
@@ -5339,9 +5344,9 @@ function renderLaporan(){
     const hc = {}, dc = {};
     txs.forEach(t=>{ const d = new Date(t.ts); hc[d.getHours()] = (hc[d.getHours()]||0)+1; const dn = d.toLocaleDateString("id-ID",{weekday:"long"}); dc[dn] = (dc[dn]||0)+1; });
     const bh = Object.entries(hc).sort((a,b)=>b[1]-a[1])[0], bd = Object.entries(dc).sort((a,b)=>b[1]-a[1])[0];
-    if(bh && bd) ins.push(["⏰", `Jam tersibuk <b>${String(bh[0]).padStart(2,"0")}.00</b> dan hari tersibuk <b>${bd[0]}</b> — siapkan stok & kasir ekstra.`]);
+    if(bh && bd) ins.push(["⏰", `Jam tersibuk <b>${String(bh[0]).padStart(2,"0")}.00</b> dan hari tersibuk <b>${bd[0]}</b>. Siapkan stok dan kasir ekstra.`]);
   }
-  if(overdue.length) ins.push(["⚠️", `<b>${overdue.length} piutang lewat tempo</b> senilai ${rp(overdueRp)} — segera tindak lanjuti penagihannya.`]);
+  if(overdue.length) ins.push(["⚠️", `<b>${overdue.length} piutang lewat tempo</b> senilai ${rp(overdueRp)}. Segera tagih.`]);
   const soldAll = {}; validTx().forEach(t=>t.items.forEach(it=>{ soldAll[it.productId] = (soldAll[it.productId]||0)+it.qty; }));
   const crit = actProds().filter(p=>!p.noStock && p.stock <= (DB.settings.lowStock||3) && (soldAll[p.id]||0) > 0).sort((a,b)=>(soldAll[b.id]||0)-(soldAll[a.id]||0))[0];
   if(crit) ins.push(["📦", `<b>${esc(crit.name)}</b> laris tapi stok tinggal ${crit.stock} — waktunya restok.`]);
@@ -5534,58 +5539,58 @@ function renderInsight(){
   const cards = [];
   if(growth !== null) cards.push({lv: growth >= 0 ? "good" : growth <= -10 ? "risk" : "warn", title: "Pertumbuhan omzet",
     find: `Omzet ${label.toLowerCase()} ${rp(A.rev)} — ${growth >= 0 ? "naik" : "turun"} ${pct1(growth)} dari periode sebelumnya (${rp(P.rev)}).`,
-    adv: growth >= 0 ? "Pertahankan ritme ini: jaga stok produk terlaris agar momentum tidak putus." : "Cek penyebabnya di kartu lain di bawah — produk mati, jam sepi, atau pelanggan hilang biasanya biang utamanya.", impact: 0});
+    adv: growth >= 0 ? "Jaga stok produk terlaris agar tidak kosong." : "Cek kartu lain di bawah: produk mati, jam sepi, atau pelanggan hilang.", impact: 0});
   if(topProfit) cards.push({lv: "good", title: "Mesin laba utama",
     find: `${esc(topProfit.name)} menyumbang laba ${rp(Math.round(topProfit.profit))} (${A.profit > 0 ? Math.round(topProfit.profit / A.profit * 100) : 0}% dari total laba), terjual ${topProfit.qty}.`,
-    adv: "Jangan sampai kosong. Tampilkan paling depan dan tawarkan sebagai tambahan di kasir.", impact: 0});
+    adv: "Jangan sampai kosong. Taruh paling depan.", impact: 0});
   const barRow = (name, val, max, color) => `<div class="hbar"><div class="hb-top"><span>${esc(name)}</span><b>${rp(val)}</b></div><div class="hb-track"><div class="hb-fill" style="width:${max ? Math.max(4, Math.round(val / max * 100)) : 0}%${color ? `; background:${color}` : ""}"></div></div></div>`;
   if(abcA.length) cards.push({lv: "good", title: "Fokus kelas A",
     find: `${abcA.length} produk kelas A menyumbang 70% omzet. Penyumbang terbesar:`,
     list: abcA.slice(0,5).map(e => barRow(e.name, Math.round(e.rev), Math.round(abcA[0].rev))).join("") + (abcA.length > 5 ? `<div class="small muted">+ ${abcA.length - 5} produk kelas A lainnya</div>` : ""),
-    adv: "Prioritaskan stok dan posisi tampil produk kelas A — di situlah uangnya.", impact: 0});
+    adv: "Prioritaskan stok produk kelas A.", impact: 0});
   if(restock.length) cards.push({id: "insStok", lv: "risk", title: "Stok hampir habis",
     find: `${restock.length} produk hampir habis — penjualan sekitar ${rp(restockRisk)} per minggu terancam hilang.`,
     list: restock.slice(0,5).map(x => `<div class="srow"><div><div class="sn">${esc(x.p.name)}</div><div class="ss">Stok ${x.p.stock} • habis sekitar ${Math.max(1, Math.floor(x.cover))} hari</div></div><span class="sbadge risk">Pesan ${x.saran}</span></div>`).join("") + (restock.length > 5 ? `<div class="small muted">+ ${restock.length - 5} produk lainnya</div>` : ""),
-    adv: "Segera pesan ulang — jumlah pada lencana cukup untuk 2 minggu.", impact: restockRisk});
+    adv: "Pesan ulang sekarang. Jumlah saran cukup untuk 2 minggu.", impact: restockRisk});
   if(dead.length) cards.push({id: "insModal", lv: "warn", title: "Modal mati di stok",
     find: `${dead.length} produk tidak laku >30 hari. Modal mengendap ${rp(deadTotal)} — terbesar:`,
     list: dead.slice(0,5).map(x => barRow(x.p.name, x.val, dead[0].val, "#f59e0b")).join("") + (dead.length > 5 ? `<div class="small muted">+ ${dead.length - 5} produk lainnya</div>` : ""),
-    adv: "Cairkan: bundel dengan produk laris atau diskon bertahap 10–20%. Berhenti restok produk ini dulu.", impact: deadTotal});
-  else cards.push({lv: "good", title: "Stok bergerak sehat", find: "Tidak ada produk menganggur lebih dari 30 hari.", adv: "Pertahankan — modal tidak ada yang mati di gudang.", impact: 0});
+    adv: "Bundel dengan produk laris atau beri diskon 10–20%. Jangan restok dulu.", impact: deadTotal});
+  else cards.push({lv: "good", title: "Stok bergerak sehat", find: "Tidak ada produk menganggur lebih dari 30 hari.", adv: "Tidak ada modal yang mati di gudang.", impact: 0});
   if(thin.length) cards.push({lv: "warn", title: "Laris tapi margin tipis",
     find: `${thin.length} produk laris dengan margin di bawah 10%:`,
     list: thin.map(e => `<div class="srow"><div><div class="sn">${esc(e.name)}</div><div class="ss">Terjual ${e.qty}</div></div><span class="sbadge warn">Margin ${Math.round((e.price - e.cost) / e.price * 100)}%</span></div>`).join(""),
-    adv: `Naikkan harga sekitar 5% bertahap atau cari supplier lebih murah — potensi tambah laba sekitar ${rp(thinPot)} per periode.`, impact: thinPot});
+    adv: `Naikkan harga sekitar 5% atau cari supplier lebih murah. Potensi laba +${rp(thinPot)} per periode.`, impact: thinPot});
   pairs.forEach(pr => cards.push({lv: "good", title: "Pasangan serasi",
     find: `${esc(pr.a)} + ${esc(pr.b)} dibeli bersama ${pr.c} kali pada periode ini.`,
-    adv: "Jadikan paket bundel dengan harga sedikit lebih hemat — nilai belanja per struk naik.", impact: 0}));
+    adv: "Buat paket bundel lebih hemat agar belanja per struk naik.", impact: 0}));
   const peakHour = Object.entries(A.byHour).sort((a,b) => b[1] - a[1])[0];
   const peakDow = Object.entries(A.byDow).sort((a,b) => b[1] - a[1])[0];
   if(peakHour && peakDow){
     const quietDow = [0,1,2,3,4,5,6].map(d => [d, A.byDow[d] || 0]).sort((a,b) => a[1] - b[1])[0];
     cards.push({lv: "good", title: "Pola waktu",
       find: `Jam teramai ${String(peakHour[0]).padStart(2,"0")}.00 (${peakHour[1]} transaksi), hari teramai ${DOW[peakDow[0]]}. Hari tersepi: ${DOW[quietDow[0]]}.`,
-      adv: `Pastikan stok siap sebelum jam ${String(peakHour[0]).padStart(2,"0")}.00. Coba promo khusus hari ${DOW[quietDow[0]]} untuk mengangkat hari sepi.`, impact: 0});
+      adv: `Siapkan stok sebelum jam ${String(peakHour[0]).padStart(2,"0")}.00. Beri promo di hari ${DOW[quietDow[0]]} yang sepi.`, impact: 0});
   }
   if(custEntries.length && top5Share > 50) cards.push({lv: "warn", title: "Bergantung pada sedikit pelanggan",
     find: `5 pelanggan teratas menyumbang ${Math.round(top5Share)}% omzet periode ini.`,
-    adv: "Jaga mereka baik-baik, tapi perluas pelanggan baru agar omzet tidak goyang bila satu berhenti.", impact: 0});
+    adv: "Jaga mereka, tapi tambah pelanggan baru agar omzet stabil.", impact: 0});
   if(lost.length) cards.push({lv: "warn", title: "Pelanggan mulai hilang",
     find: `${lost.length} pelanggan setia mulai hilang:`,
     list: lost.map(l => `<div class="srow"><div class="sn">${esc(l.name)}</div><div class="ss">dulu ${l.n}× belanja • terakhir ${l.days} hari lalu</div></div>`).join(""),
-    adv: "Sapa lewat WhatsApp dan beri voucher kecil — mengembalikan pelanggan lama lebih murah daripada mencari yang baru.", impact: 0});
+    adv: "Sapa via WhatsApp dan beri voucher kecil untuk memanggil mereka kembali.", impact: 0});
   if(overdueTotal > 0) cards.push({id: "insPiutang", lv: "risk", title: "Piutang lewat tempo",
     find: `${overdueTx.length} transaksi piutang lewat jatuh tempo, total ${rp(overdueTotal)}${topDebtor ? ` — terbesar ${esc(topDebtor[0])} ${rp(topDebtor[1])}` : ""}.`,
     adv: "Tagih yang terbesar dulu. Tahan piutang baru untuk pelanggan yang masih menunggak.", impact: overdueTotal});
   if(discExcess > 0) cards.push({lv: "warn", title: "Diskon terlalu besar",
     find: `Total diskon ${rp(A.disc)} (${pct1(discPct)} dari penjualan) — di atas batas sehat 5%.`,
-    adv: `Perketat pemberian diskon; kelebihan sekitar ${rp(discExcess)} itu laba yang hilang.`, impact: discExcess});
+    adv: `Kurangi diskon. Sekitar ${rp(discExcess)} laba hilang karenanya.`, impact: discExcess});
   if(expCur > 0 && expRatio > 30) cards.push({lv: "warn", title: "Pengeluaran besar",
     find: `Pengeluaran periode ini ${rp(expCur)} — ${Math.round(expRatio)}% dari omzet.`,
-    adv: "Tinjau pengeluaran terbesar di halaman Pengeluaran; rasio sehat umumnya di bawah 30% omzet.", impact: 0});
+    adv: "Cek pengeluaran terbesar di halaman Pengeluaran. Rasio sehat: di bawah 30% omzet.", impact: 0});
   if(piuShare > 30) cards.push({lv: "warn", title: "Penjualan piutang tinggi",
     find: `${Math.round(piuShare)}% omzet periode ini berupa piutang — uang belum benar-benar masuk.`,
-    adv: "Dorong pembayaran tunai/QRIS, misalnya potongan kecil untuk pembayaran langsung.", impact: 0});
+    adv: "Dorong bayar tunai/QRIS, mis. potongan kecil untuk bayar langsung.", impact: 0});
   const prio = cards.filter(c => c.impact > 0).sort((a,b) => b.impact - a.impact).slice(0,3);
   /* ---- grafik: tren harian ---- */
   const dayVals = [];
@@ -5844,17 +5849,17 @@ function renderSyncDetail(){
   const el = document.getElementById("syncDetail");
   if(!el) return;
   const n = (DB.transactions || []).length;
-  el.textContent = (DB.settings && DB.settings.txV === 2 && txLive ? "Format baru aktif" : "Format lama — pindah otomatis") + " • " + n + " transaksi di perangkat ini";
+  el.textContent = (DB.settings && DB.settings.txV === 2 && txLive ? "Data tersinkron" : "Data sedang dipindah otomatis") + " • " + n + " transaksi di perangkat ini";
 }
 async function syncCheckNow(){
   const el = document.getElementById("syncDetail");
-  if(!currentUser || !fbTxCol){ if(el) el.textContent = "Belum terhubung ke server."; return; }
+  if(!currentUser || !fbTxCol){ if(el) el.textContent = "Belum tersambung — periksa internet."; return; }
   if(el) el.textContent = "Memeriksa…";
   if(!txLive && !(DB.settings && DB.settings.txV === 2)){ txMigTries = 0; txMigStarted = false; await migrateTxV2(null, null); }
   try{
     const s = await fbTxCol.get();
     const n = (DB.transactions || []).length;
-    if(el) el.textContent = (txLive ? "Format baru aktif" : "Format lama — pindah otomatis") + " • Di perangkat " + n + " • Di server " + s.size;
+    if(el) el.textContent = (txLive ? "Data tersinkron" : "Data sedang dipindah otomatis") + " • Di perangkat " + n + " • Tersimpan online " + s.size;
   }catch(e){ renderSyncDetail(); }
 }
 document.getElementById("syncCheckBtn").onclick = syncCheckNow;
@@ -5951,7 +5956,7 @@ restoreFileEl.addEventListener("change", async ()=>{
   const okRestore = await pushNowSettled();
   renderAll(); syncSettingsForm();
   if(okRestore) dlgAlert("Cadangan dipulihkan. " + info);
-  else dlgAlert("Cadangan sudah dipulihkan di perangkat ini, tapi simpanan utama belum terkonfirmasi — periksa internet lalu buka lagi aplikasi.");
+  else dlgAlert("Cadangan dipulihkan di perangkat ini, tapi belum terkonfirmasi ke server. Periksa internet, lalu buka lagi aplikasi.");
 });
 /* ============================================================ INIT */
 const HOME_METRICS = {
@@ -6145,8 +6150,8 @@ async function doLogout(){
   if(unsynced){
     if(!fbDoc || docGone){
       const goneMsg = docGone
-        ? "Dokumen toko tidak ditemukan di server, jadi data di perangkat ini tidak bisa terkirim. Data tetap tersimpan di perangkat ini. Tetap keluar?"
-        : "Masih ada data yang belum tersimpan ke server dan perangkat sedang offline. Data tetap tersimpan di perangkat ini dan terkirim saat kamu masuk lagi dengan akun yang sama. Tetap keluar?";
+        ? "Dokumen toko tidak ditemukan di server — data perangkat belum terkirim. Data tetap tersimpan di perangkat ini. Tetap keluar?"
+        : "Ada data belum tersimpan dan perangkat offline. Data aman di perangkat, terkirim saat Anda masuk lagi. Tetap keluar?";
       if(await dlgConfirm(goneMsg, "Tetap Keluar")){
         try{ await firebase.auth().signOut(); }catch(e){}
         try{ localStorage.removeItem(LS_KEY + ":lastUser"); }catch(e){}
@@ -6154,11 +6159,11 @@ async function doLogout(){
       }
       return;
     }
-    await dlgAlert("Masih ada data yang belum tersimpan ke server. Periksa koneksi internet, tunggu status sinkron \"Real-time aktif\", lalu coba keluar lagi.");
+    await dlgAlert("Masih ada data belum tersimpan. Periksa internet, tunggu status \"Real-time aktif\", lalu coba lagi.");
     /* Katup pengaman: bila pengiriman gagal terus (bukan sekadar
        koneksi lambat), pengguna tidak boleh terperangkap di dalam
        aplikasi — tawarkan keluar paksa dengan data tetap di perangkat. */
-    if(await dlgConfirm("Sudah dicoba berulang kali tapi tetap gagal terkirim? Kamu bisa tetap keluar — data tetap tersimpan di perangkat ini dan terkirim saat kamu masuk lagi dengan akun yang sama.", "Tetap Keluar")){
+    if(await dlgConfirm("Tetap gagal terkirim? Anda tetap bisa keluar — data aman di perangkat, terkirim saat masuk lagi.", "Tetap Keluar")){
       try{ await firebase.auth().signOut(); }catch(e){}
       try{ localStorage.removeItem(LS_KEY + ":lastUser"); }catch(e){}
       location.reload();
@@ -6391,28 +6396,70 @@ document.getElementById("amOwnerRow").addEventListener("click", async ()=>{
 document.getElementById("authForgot").addEventListener("click", async e=>{
   e.preventDefault();
   const email = document.getElementById("authEmail").value.trim();
-  if(!emailValid(email)){ authShowOk(""); authShowErr("Isi email yang benar dulu, lalu ketuk Lupa password lagi."); return; }
+  if(!emailValid(email)){ authShowOk(""); authShowErr("Isi email yang benar, lalu ketuk Lupa Password lagi."); return; }
   try{
     await firebase.auth().sendPasswordResetEmail(email);
     authShowErr("");
     authShowOk("Email reset terkirim ke " + email + ". Cek inbox/spam.");
   }catch(err){ authShowOk(""); authShowErr(authErrText(err)); }
 });
-document.getElementById("vbResend").addEventListener("click", async ()=>{
-  if(!currentUser) return;
-  try{ await currentUser.sendEmailVerification(); dlgAlert("Email verifikasi terkirim ulang."); }
-  catch(e){ dlgAlert(authErrText(e)); }
-});
-document.getElementById("vbRefresh").addEventListener("click", async ()=>{
-  if(!currentUser) return;
+/* ---------- Build -90: gerbang verifikasi ramah ----------
+   Status verifikasi diperiksa ulang otomatis saat aplikasi kembali
+   ke depan dan berkala selama gerbang tampil; gerbang terangkat
+   sendiri begitu email terverifikasi, tanpa ketukan apa pun. */
+let verifyBusy = false, verifyTimer = null, lastVerifySentAt = 0;
+function verifyGateShown(){
+  const pw = document.getElementById("paywall");
+  return !!(pw && pw.classList.contains("show") && pw.classList.contains("verify"));
+}
+function liftVerifyGate(){
+  stopVerifyWatch();
+  markVerifiedIfNeeded();
+  updateAccountUI();
+}
+async function checkVerifiedNow(manual){
+  if(!currentUser) return false;
+  if(currentUser.emailVerified){ liftVerifyGate(); return true; }
+  if(verifyBusy) return false;
+  verifyBusy = true;
   try{
-    await currentUser.reload();
-    currentUser = firebase.auth().currentUser;
-    updateAccountUI();
-    if(currentUser && currentUser.emailVerified) dlgAlert("Email terverifikasi.");
-    else dlgAlert("Belum terverifikasi — klik tautan di email dulu.");
+    if(typeof currentUser.reload === "function"){
+      await currentUser.reload();
+      if(window.firebase && typeof firebase.auth === "function"){
+        const cu = firebase.auth().currentUser;
+        if(cu) currentUser = cu;
+      }
+    }
   }catch(e){}
-});
+  verifyBusy = false;
+  if(currentUser && currentUser.emailVerified){
+    liftVerifyGate();
+    if(manual) dlgAlert("Email terverifikasi.");
+    return true;
+  }
+  if(manual) dlgAlert("Belum terverifikasi — klik tautan di email dulu.");
+  return false;
+}
+function startVerifyWatch(){
+  if(verifyTimer) return;
+  verifyTimer = setInterval(()=>{ if(verifyGateShown()) checkVerifiedNow(false); else stopVerifyWatch(); }, 4000);
+}
+function stopVerifyWatch(){ if(verifyTimer){ clearInterval(verifyTimer); verifyTimer = null; } }
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && verifyGateShown()) checkVerifiedNow(false); });
+window.addEventListener("focus", ()=>{ if(verifyGateShown()) checkVerifiedNow(false); });
+async function resendVerification(){
+  if(!currentUser) return;
+  if(Date.now() - lastVerifySentAt < 30000){ dlgAlert("Email baru saja dikirim. Tunggu sebentar sebelum mengirim ulang."); return; }
+  try{
+    await currentUser.sendEmailVerification();
+    lastVerifySentAt = Date.now();
+    dlgAlert("Email verifikasi terkirim ulang.");
+  }catch(e){ dlgAlert(authErrText(e)); }
+}
+document.getElementById("vbResend").addEventListener("click", resendVerification);
+document.getElementById("vbRefresh").addEventListener("click", ()=>checkVerifiedNow(true));
+document.getElementById("pwVerifiedBtn").addEventListener("click", ()=>checkVerifiedNow(true));
+document.getElementById("pwResendBtn").addEventListener("click", resendVerification);
 async function deleteAccountFlow(){
   const user = window.firebase ? firebase.auth().currentUser : null;
   if(!user){ dlgAlert("Tidak ada akun yang masuk."); return; }
@@ -6473,7 +6520,6 @@ async function deleteAccountFlow(){
     dlgAlert("Gagal menghapus akun: " + authErrText(e));
   }
 }
-document.getElementById("pwDelete").addEventListener("click", deleteAccountFlow);
 
 /* ---------- Langganan & masa percobaan ---------- */
 const SUB_DAY = 86400000, TRIAL_DAYS = 14;
@@ -6539,7 +6585,7 @@ async function startCicip(){
   DB.settings.cicipUsed = true;
   DB.settings.cicipEnd = serverNowFloor() + CICIP_DAYS * SUB_DAY;
   save(); pushNow(); renderSub(); renderAll();
-  await dlgAlert("Uji Coba Pro aktif. Seluruh fitur Pro terbuka selama 14 hari.");
+  await dlgAlert("Uji Coba Pro aktif 14 hari. Semua fitur Pro terbuka.");
   return true;
 }
 /* ---------- Pop-up promosi Pro (build -88) ----------
@@ -6607,7 +6653,7 @@ function renderSub(){
     const daysLeftPro = Math.ceil((info.until - serverNowFloor()) / SUB_DAY);
     if(daysLeftPro <= 3){
       const sw2 = document.getElementById("subWarn");
-      if(sw2){ sw2.textContent = daysLeftPro <= 0 ? "Pro berakhir hari ini. Perpanjang sekarang agar fitur premium tidak terputus." : daysLeftPro === 1 ? "Pro berakhir besok. Perpanjang sekarang agar fitur premium tidak terputus." : "Pro berakhir dalam " + daysLeftPro + " hari. Perpanjang sekarang agar fitur premium tidak terputus."; sw2.style.display = ""; }
+      if(sw2){ sw2.textContent = daysLeftPro <= 0 ? "Pro berakhir hari ini. Perpanjang agar fitur Pro tidak terputus." : daysLeftPro === 1 ? "Pro berakhir besok. Perpanjang agar fitur Pro tidak terputus." : "Pro berakhir dalam " + daysLeftPro + " hari. Perpanjang agar fitur Pro tidak terputus."; sw2.style.display = ""; }
       const rb2 = document.getElementById("subRenewBtn");
       if(rb2) rb2.style.display = "";
     }
@@ -6629,16 +6675,17 @@ function renderSub(){
   if(sb){ sb.style.width = info.state === "aktif" ? "100%" : info.state === "cicip" ? Math.max(4, Math.min(100, (info.daysLeft || 0) / CICIP_DAYS * 100)) + "%" : "0%"; sb.style.background = "var(--accent)"; }
   const pw = document.getElementById("paywall");
   if(pw){ pw.classList.toggle("show", info.state === "belum-verifikasi"); pw.classList.toggle("verify", info.state === "belum-verifikasi"); }
+  if(info.state === "belum-verifikasi") startVerifyWatch(); else stopVerifyWatch();
   const pwH = pw ? pw.querySelector("h2") : null;
   if(pwH) pwH.textContent = "Verifikasi Email Terlebih Dahulu";
   const pwMsg = document.getElementById("pwMsg");
-  if(pwMsg) pwMsg.textContent = "Silakan ketuk tautan verifikasi pada email Anda, lalu ketuk tombol Sudah Verifikasi di bilah atas.";
+  if(pwMsg) pwMsg.textContent = (currentUser && currentUser.email)
+    ? "Tautan verifikasi dikirim ke " + currentUser.email + ". Ketuk tautan itu, lalu kembali ke sini."
+    : "Ketuk tautan verifikasi di email Anda, lalu kembali ke sini.";
   const pwWa = document.getElementById("pwWaBtn");
   if(pwWa) pwWa.style.display = "none";
   const pwFoot = document.getElementById("pwFoot");
   if(pwFoot) pwFoot.style.display = "none";
-  const del = document.getElementById("pwDelete");
-  if(del) del.style.display = currentUser ? "" : "none";
   const dsb = document.getElementById("drawerSub");
   if(dsb){
     if(info.state === "aktif"){ dsb.textContent = "Pro s/d " + fmtD(info.until); dsb.className = "dsub"; }
@@ -6660,7 +6707,7 @@ function renderSub(){
 }
 document.getElementById("cicipBtn").addEventListener("click", async ()=>{
   if(!cicipAvailable()) return;
-  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis selama 14 hari? Kesempatan ini hanya tersedia satu kali.", "Aktifkan")) await startCicip();
+  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis 14 hari? Hanya bisa satu kali.", "Aktifkan")) await startCicip();
 });
 /* Build -89: jalan pintas perpanjang — gulir ke pilihan paket. */
 document.getElementById("subRenewBtn").addEventListener("click", ()=>{ const c = document.querySelector("#subCard .plancard"); if(c) c.scrollIntoView({behavior:"smooth", block:"center"}); });
@@ -6672,7 +6719,7 @@ document.getElementById("promoSubBtn").addEventListener("click", ()=>{ closeProP
 document.getElementById("promoTrialBtn").addEventListener("click", async ()=>{
   if(!cicipAvailable()) return;
   closeProPromo();
-  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis selama 14 hari? Kesempatan ini hanya tersedia satu kali.", "Aktifkan")) await startCicip();
+  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis 14 hari? Hanya bisa satu kali.", "Aktifkan")) await startCicip();
 });
 document.getElementById("homeTier").addEventListener("click", ()=>{
   const info = subInfo();
