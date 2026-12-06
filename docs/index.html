@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261206-87";
+var APP_BUILD = "20261206-89";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -365,6 +365,24 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .cart-item{border:none; border-radius:16px}
 .modal .sheet{border-radius:26px 26px 0 0}
 .authgate .box{border:none; border-radius:28px}
+
+/* Pop-up promosi Pro (build -88; mockup FigCraft popup-pro-kasir-onga) */
+.promo-head{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); border-radius:16px; padding:16px; color:#fff; position:relative}
+.promo-head h3{margin:0 40px 4px 0; font-size:20px}
+.promo-head p{margin:0; font-size:12.5px; opacity:.92}
+.promo-x{position:absolute; top:10px; right:10px; width:44px; height:44px; border-radius:50%; border:none; background:transparent; color:#fff; font-size:16px; line-height:1; cursor:pointer}
+.promo-x::before{content:""; position:absolute; inset:8px; border-radius:50%; background:rgba(255,255,255,.25)}
+.promo-x span{position:relative}
+.promo-group{margin-top:16px}
+.promo-group h4{margin:0 0 4px; font-size:11px; letter-spacing:.08em; color:var(--accent); text-transform:uppercase}
+.promo-row{display:flex; gap:10px; padding:5px 0; align-items:flex-start}
+.promo-check{flex:none; width:20px; height:20px; border-radius:50%; background:color-mix(in srgb, var(--accent) 16%, var(--surface)); color:var(--accent); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; margin-top:1px}
+.promo-row b{display:block; font-size:13.5px}
+.promo-row span{font-size:11.5px; color:var(--muted, #64748b)}
+.promo-price{background:color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius:12px; padding:10px 14px; margin-top:16px}
+.promo-price .prow{display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:600; padding:2px 0; min-height:24px}
+.promo-badge{background:var(--accent); color:#fff; font-size:9px; font-weight:800; letter-spacing:.05em; border-radius:99px; padding:3px 8px}
+.promo-per{font-size:10.5px; color:var(--muted, #64748b); margin-top:4px}
 
 /* Produk: tanpa kotak — ubin gambar lembut, teks mengalir di bawahnya */
 .prod{background:transparent; border:none; box-shadow:none; border-radius:0; padding:4px 3px; color:var(--text)}
@@ -1302,13 +1320,16 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <h2>Langganan</h2>
     <div class="card" id="subCard" style="max-width:560px">
       <h3 style="margin-top:0">Langganan</h3>
-      <p class="small muted" id="subStatus" style="margin:0 0 8px">Percobaan gratis — sisa 14 hari.</p>
+      <p class="small muted" id="subStatus" style="margin:0 0 8px">Memuat…</p>
       <p class="small" id="subWarn" style="display:none; color:var(--red); font-weight:600; margin:0 0 8px"></p>
+      <button class="btn primary block" id="subRenewBtn" style="display:none; margin-bottom:10px">Perpanjang Sekarang</button>
+      <p class="small" id="subDiff" style="margin:0 0 10px; font-weight:600">Satu harga, semua fitur. Tidak ada plugin berbayar.</p>
       <div id="subBarWrap"><div id="subBar" style="width:100%"></div></div>
-      <button class="btn primary block" id="cicipBtn" style="display:none; margin-bottom:10px">Coba Pro Gratis — 14 hari</button>
+      <button class="btn block" id="lihatProBtn" style="display:none; margin-bottom:10px">Lihat Pro</button>
+      <button class="btn primary block" id="cicipBtn" style="display:none; margin-bottom:10px">Aktifkan Uji Coba Pro</button>
       <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
-      <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
-      <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
+      <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">sekitar Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
+      <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan · sekitar Rp1.250/hari</span></span><span class="ppr"><b>Rp450.000</b></span></button>
       <div class="row" style="margin-top:2px">
         <input id="vCode" type="text" placeholder="Kode voucher" autocomplete="off" style="flex:1; text-transform:uppercase">
         <button class="btn" id="vApply" style="flex:none">Pakai</button>
@@ -1394,8 +1415,8 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <h2>Masa Percobaan Berakhir</h2>
     <p id="pwMsg">Berlangganan untuk melanjutkan.</p>
     <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
-    <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">± Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
-    <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan</span></span><span class="ppr"><b>Rp450.000</b></span></button>
+    <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">sekitar Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
+    <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan · sekitar Rp1.250/hari</span></span><span class="ppr"><b>Rp450.000</b></span></button>
     <div class="row" style="margin:2px 0 8px">
       <input id="pwVCode" type="text" placeholder="Kode voucher" autocomplete="off" style="flex:1; text-transform:uppercase">
       <button class="btn" id="pwVApply" style="flex:none; background:#fff; color:var(--accent); font-weight:800">Pakai</button>
@@ -1405,6 +1426,45 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <a class="btn block" id="pwWaBtn" href="#" target="_blank" rel="noopener" style="display:none; margin-bottom:8px; background:#fff; color:var(--accent); font-weight:800">Kirim Bukti via WhatsApp</a>
     <button class="btn ghost block" id="pwDelete" style="color:#fca5a5; margin-top:12px; display:none">Hapus akun &amp; data saya</button>
     <p class="small" id="pwFoot" style="color:rgba(255,255,255,.75); margin-top:10px">Tanpa berlangganan, akun dan datamu dihapus dari sistem.</p>
+  </div>
+</div>
+
+<!-- ================= POP-UP PROMOSI PRO (build -88) ================= -->
+<div class="modal" id="promoModal" style="z-index:95">
+  <div class="sheet">
+    <div class="promo-head">
+      <h3>Kasir Onga Pro</h3>
+      <p>Seluruh fitur premium untuk kelancaran usaha Anda.</p>
+      <button class="promo-x" id="promoX" aria-label="Tutup"><span>✕</span></button>
+    </div>
+    <div class="promo-group">
+      <h4>Penjualan</h4>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Produk tanpa batas</b><span>Tambah produk sepuasnya, tidak dibatasi 100 produk.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Semua metode pembayaran</b><span>Tunai, QRIS, Transfer, E-Wallet, dan Piutang.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Diskon &amp; harga grosir bertingkat</b><span>Harga khusus untuk pelanggan grosir dan langganan.</span></div></div>
+    </div>
+    <div class="promo-group">
+      <h4>Toko</h4>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Struk profesional tanpa watermark</b><span>Struk bersih dengan logo dan nama toko Anda.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Mode Kasir dengan PIN</b><span>Kasir hanya dapat berjualan; data toko tetap aman.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Sinkronisasi banyak perangkat</b><span>Satu akun untuk seluruh HP dan tablet di toko.</span></div></div>
+    </div>
+    <div class="promo-group">
+      <h4>Kelola Usaha</h4>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Laporan &amp; Insight Bisnis</b><span>Pantau omzet, laba, dan stok yang mulai menipis.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Riwayat transaksi tanpa batas</b><span>Seluruh transaksi tersimpan dan mudah dicari kembali.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Pelanggan, Piutang &amp; Pembelian</b><span>Catat piutang pelanggan dan pembelian dari supplier.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Ekspor Excel &amp; Foto Otomatis</b><span>Unduh laporan ke Excel; foto produk dilengkapi otomatis.</span></div></div>
+    </div>
+    <div class="promo-price">
+      <div class="prow"><span id="promoP30">1 Bulan — Rp50.000</span></div>
+      <div class="prow"><span id="promoP180">6 Bulan — Rp250.000</span></div>
+      <div class="prow"><span id="promoP365">1 Tahun — Rp450.000</span><span class="promo-badge">PALING HEMAT</span></div>
+      <div class="promo-per" id="promoPer">Paket 1 Tahun setara Rp37.500 per bulan, sekitar Rp1.250 per hari.</div>
+    </div>
+    <button class="btn primary block" id="promoTrialBtn" style="margin-top:14px">Coba Pro Gratis 14 Hari</button>
+    <button class="btn block" id="promoSubBtn" style="margin-top:8px">Berlangganan Sekarang</button>
+    <button class="btn ghost block" id="promoLaterBtn" style="margin-top:2px">Nanti Saja</button>
   </div>
 </div>
 
@@ -3087,7 +3147,7 @@ function toggleTheme(){ DB.settings.theme = DB.settings.theme==="dark" ? "light"
 
 /* ---------- navigasi ---------- */
 /* ---------- Freemium (build -87, ADR-0004): halaman yang bebas di tier Free.
-   Halaman lain memicu penawaran Cicip Pro / Langganan, bukan error. ---------- */
+   Halaman lain memicu penawaran Uji Coba Pro / Langganan, bukan error. ---------- */
 function isFreePage(page){ return ["beranda","kasir","produk","riwayat","langganan","pengaturan","akundata","admin"].includes(page); }
 function gotoPage(page){
   if(!isFreePage(page) && typeof isProTier === "function" && !isProTier()){ offerUpgrade(); return; }
@@ -4140,7 +4200,7 @@ function pmPhotoSync(){
   else { img.removeAttribute("src"); img.style.display = "none"; del.style.display = "none"; }
 }
 /* Kompres canvas persegi: coba ukuran & kualitas terbesar yang muat di maxChars.
-   Hasil ± di bawah 7 KB; ukuran akhir 112–224px (tampil ±52px di daftar, jadi tetap jelas). */
+   Hasil sekitar di bawah 7 KB; ukuran akhir 112–224px (tampil sekitar 52px di daftar, jadi tetap jelas). */
 function compressCanvas(src, maxChars){
   const sizes = [224, 192, 160, 144, 128, 112];
   let out = "";
@@ -4375,7 +4435,7 @@ document.getElementById("importGo").onclick = ()=>{
   const {cand, skipped, dups} = importData;
   if(!isProTier() && DB.products.length + cand.length > FREE_PROD_MAX){
     document.getElementById("importModal").style.display = "none"; importData = null;
-    dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return;
+    dlgAlert("Versi Gratis membatasi jumlah produk hingga 100 produk.").then(()=>offerUpgrade()); return;
   }
   const catCache = {};
   const catIdFor = nm => {
@@ -4689,7 +4749,7 @@ document.getElementById("pmSave").onclick = ()=>{
   const name = document.getElementById("pmName").value.trim();
   if(!name){ dlgAlert("Nama produk wajib diisi."); return; }
   const id = document.getElementById("pmId").value;
-  if(!id && !isProTier() && DB.products.length >= FREE_PROD_MAX){ dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return; }
+  if(!id && !isProTier() && DB.products.length >= FREE_PROD_MAX){ dlgAlert("Versi Gratis membatasi jumlah produk hingga 100 produk.").then(()=>offerUpgrade()); return; }
   let catNameIn = document.getElementById("pmCat").value.trim() || "Lainnya";
   let cat = DB.categories.find(c=>c.name.toLowerCase()===catNameIn.toLowerCase());
   if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
@@ -6449,9 +6509,9 @@ function subInfo(){
   return {state:"free"};
 }
 /* ---------- Freemium (build -87, ADR-0004) ----------
-   Tier akun: "pro" (planUntil aktif), "cicip" (Cicip Pro berjalan),
+   Tier akun: "pro" (planUntil aktif), "cicip" (Uji Coba Pro berjalan),
    selain itu "free". settings.fmV menandai akun sudah bermigrasi ke
-   model freemium; cicipEnd/cicipUsed mencatat jatah Cicip Pro 1x. */
+   model freemium; cicipEnd/cicipUsed mencatat jatah Uji Coba Pro 1x. */
 const CICIP_DAYS = 14;
 function fmMigrate(){
   const s = DB.settings;
@@ -6479,15 +6539,37 @@ async function startCicip(){
   DB.settings.cicipUsed = true;
   DB.settings.cicipEnd = serverNowFloor() + CICIP_DAYS * SUB_DAY;
   save(); pushNow(); renderSub(); renderAll();
-  await dlgAlert("Cicip Pro aktif — semua fitur terbuka 14 hari.");
+  await dlgAlert("Uji Coba Pro aktif. Seluruh fitur Pro terbuka selama 14 hari.");
   return true;
 }
+/* ---------- Pop-up promosi Pro (build -88) ----------
+   Tampil saat: (1) fitur/batas terkunci diketuk di mode Free,
+   (2) satu kali saat masa uji coba berakhir, (3) tombol Lihat Pro /
+   chip Beranda. Tidak tampil saat transaksi kasir sedang berjalan,
+   dan "Nanti Saja" membisukan penawaran pasif selama sesi berjalan. */
+let promoMuted = false;
+function kasirBusy(){ return document.body.dataset.page === "kasir" && typeof cart !== "undefined" && cart.length > 0; }
+function showProPromo(reason){
+  if(typeof isProTier === "function" && isProTier()) return false;
+  if(kasirBusy()) return false;
+  if(reason !== "manual" && promoMuted) return false;
+  const m = document.getElementById("promoModal");
+  if(!m) return false;
+  if(m.classList.contains("open")) return true;
+  if(document.querySelector(".modal.open")) return false; /* jangan menumpuk modal lain */
+  const tb = document.getElementById("promoTrialBtn");
+  if(tb) tb.style.display = cicipAvailable() ? "" : "none";
+  openModal("promoModal");
+  return true;
+}
+function closeProPromo(){ const m = document.getElementById("promoModal"); if(m) m.classList.remove("open"); }
 async function offerUpgrade(){
-  if(cicipAvailable()){
-    if(await dlgConfirm("Fitur Pro. Coba gratis 14 hari?", "Coba Pro Gratis")){ await startCicip(); return; }
-    gotoPage("langganan"); return;
-  }
-  if(await dlgConfirm("Fitur Pro. Berlangganan untuk membuka.", "Lihat Paket")) gotoPage("langganan");
+  if(showProPromo("gate")) return;
+  /* Transaksi kasir sedang berjalan: beri tahu singkat saja,
+     jangan mengganggu keranjang dengan pop-up promosi.
+     Selain itu (penawaran sudah dibisukan "Nanti Saja" sesi ini,
+     atau modal lain sedang terbuka): diam, jangan memaksa. */
+  if(kasirBusy()) await dlgAlert("Fitur ini tersedia pada Kasir Onga Pro.");
 }
 function paintHomeTier(){
   const el = document.getElementById("homeTier");
@@ -6496,9 +6578,9 @@ function paintHomeTier(){
   const info = subInfo();
   el.style.display = "";
   if(info.state === "aktif") el.textContent = "Pro — aktif s/d " + new Date(info.until).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) + " ›";
-  else if(info.state === "cicip") el.textContent = "Cicip Pro — sisa " + info.daysLeft + " hari ›";
+  else if(info.state === "cicip") el.textContent = "Uji Coba Pro — sisa " + info.daysLeft + " hari ›";
   else if(info.state === "belum-verifikasi") el.textContent = "Verifikasi email dulu ›";
-  else el.textContent = cicipAvailable() ? "Versi Gratis — Coba Pro Gratis 14 hari ›" : "Versi Gratis — Berlangganan Pro ›";
+  else el.textContent = cicipAvailable() ? "Versi Gratis — Coba Pro Gratis ›" : "Versi Gratis — Lihat Pro ›";
 }
 const ADMIN_EMAIL = "knodelta785@gmail.com";
 const ADMIN_WA = "6281288246154";
@@ -6519,51 +6601,82 @@ function renderSub(){
     if(el) el.textContent = "Verifikasi email untuk mengaktifkan akun.";
     if(payBox) payBox.style.display = "none";
   } else if(info.state === "aktif"){
-    if(el) el.textContent = "Pro — aktif sampai " + fmtD(info.until) + ".";
+    if(el) el.textContent = "Pro aktif sampai dengan " + fmtD(info.until) + ".";
     if(payBox) payBox.style.display = "none";
+    /* Build -89: pengingat perpanjangan H-3/H-1 di dalam aplikasi. */
+    const daysLeftPro = Math.ceil((info.until - serverNowFloor()) / SUB_DAY);
+    if(daysLeftPro <= 3){
+      const sw2 = document.getElementById("subWarn");
+      if(sw2){ sw2.textContent = daysLeftPro <= 0 ? "Pro berakhir hari ini. Perpanjang sekarang agar fitur premium tidak terputus." : daysLeftPro === 1 ? "Pro berakhir besok. Perpanjang sekarang agar fitur premium tidak terputus." : "Pro berakhir dalam " + daysLeftPro + " hari. Perpanjang sekarang agar fitur premium tidak terputus."; sw2.style.display = ""; }
+      const rb2 = document.getElementById("subRenewBtn");
+      if(rb2) rb2.style.display = "";
+    }
   } else if(req){
     if(el) el.textContent = "Menunggu pembayaran — " + req.plan + " · " + rp(req.price) + ".";
     if(payBox){ payBox.style.display = ""; setWaLink(document.getElementById("subWaBtn"), req); }
   } else if(info.state === "cicip"){
-    if(el) el.textContent = "Cicip Pro — sisa " + info.daysLeft + " hari.";
+    if(el) el.textContent = "Masa Uji Coba Pro berakhir pada " + fmtD(info.until) + " (sisa " + info.daysLeft + " hari).";
     if(payBox) payBox.style.display = "none";
   } else {
-    if(el) el.textContent = "Versi Gratis.";
+    if(el) el.textContent = "Anda menggunakan Versi Gratis.";
     if(payBox) payBox.style.display = "none";
   }
   const cb = document.getElementById("cicipBtn");
   if(cb) cb.style.display = info.state === "free" && cicipAvailable() ? "" : "none";
+  const lb = document.getElementById("lihatProBtn");
+  if(lb) lb.style.display = info.state === "free" ? "" : "none";
   const sb = document.getElementById("subBar");
   if(sb){ sb.style.width = info.state === "aktif" ? "100%" : info.state === "cicip" ? Math.max(4, Math.min(100, (info.daysLeft || 0) / CICIP_DAYS * 100)) + "%" : "0%"; sb.style.background = "var(--accent)"; }
   const pw = document.getElementById("paywall");
   if(pw){ pw.classList.toggle("show", info.state === "belum-verifikasi"); pw.classList.toggle("verify", info.state === "belum-verifikasi"); }
   const pwH = pw ? pw.querySelector("h2") : null;
-  if(pwH) pwH.textContent = "Verifikasi Email Dulu";
+  if(pwH) pwH.textContent = "Verifikasi Email Terlebih Dahulu";
   const pwMsg = document.getElementById("pwMsg");
-  if(pwMsg) pwMsg.textContent = "Klik tautan verifikasi di emailmu, lalu ketuk tombol Sudah Verifikasi di bilah atas.";
+  if(pwMsg) pwMsg.textContent = "Silakan ketuk tautan verifikasi pada email Anda, lalu ketuk tombol Sudah Verifikasi di bilah atas.";
   const pwWa = document.getElementById("pwWaBtn");
   if(pwWa) pwWa.style.display = "none";
+  const pwFoot = document.getElementById("pwFoot");
+  if(pwFoot) pwFoot.style.display = "none";
   const del = document.getElementById("pwDelete");
   if(del) del.style.display = currentUser ? "" : "none";
   const dsb = document.getElementById("drawerSub");
   if(dsb){
     if(info.state === "aktif"){ dsb.textContent = "Pro s/d " + fmtD(info.until); dsb.className = "dsub"; }
     else if(req){ dsb.textContent = "Menunggu pembayaran"; dsb.className = "dsub warn"; }
-    else if(info.state === "cicip"){ dsb.textContent = "Cicip Pro — sisa " + info.daysLeft + " hari"; dsb.className = "dsub warn"; }
+    else if(info.state === "cicip"){ dsb.textContent = "Uji Coba Pro — sisa " + info.daysLeft + " hari"; dsb.className = "dsub warn"; }
     else if(info.state === "belum-verifikasi"){ dsb.textContent = "Belum verifikasi email"; dsb.className = "dsub warn"; }
     else { dsb.textContent = "Versi Gratis"; dsb.className = "dsub warn"; }
   }
   const sw = document.getElementById("subWarn");
-  if(sw) sw.style.display = "none";
+  const rb = document.getElementById("subRenewBtn");
+  const warnOn = info.state === "aktif" && Math.ceil((info.until - serverNowFloor()) / SUB_DAY) <= 3;
+  if(sw && !warnOn) sw.style.display = "none";
+  if(rb) rb.style.display = warnOn ? "" : "none";
+  /* Build -88: masa uji coba berakhir -> tawarkan Pro satu kali. */
+  if(info.state === "free" && DB.settings.cicipUsed && (DB.settings.cicipEnd || 0) > 0 && !DB.settings.promoEndSeen){
+    if(showProPromo("expired")){ DB.settings.promoEndSeen = true; save(); }
+  }
   paintHomeTier();
 }
 document.getElementById("cicipBtn").addEventListener("click", async ()=>{
   if(!cicipAvailable()) return;
-  if(await dlgConfirm("Aktifkan Cicip Pro gratis 14 hari? Hanya bisa 1 kali.", "Aktifkan")) await startCicip();
+  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis selama 14 hari? Kesempatan ini hanya tersedia satu kali.", "Aktifkan")) await startCicip();
+});
+/* Build -89: jalan pintas perpanjang — gulir ke pilihan paket. */
+document.getElementById("subRenewBtn").addEventListener("click", ()=>{ const c = document.querySelector("#subCard .plancard"); if(c) c.scrollIntoView({behavior:"smooth", block:"center"}); });
+document.getElementById("lihatProBtn").addEventListener("click", ()=>{ showProPromo("manual"); });
+document.getElementById("promoX").addEventListener("click", closeProPromo);
+document.getElementById("promoLaterBtn").addEventListener("click", ()=>{ promoMuted = true; closeProPromo(); });
+document.getElementById("promoModal").addEventListener("click", e=>{ if(e.target.id === "promoModal") closeProPromo(); });
+document.getElementById("promoSubBtn").addEventListener("click", ()=>{ closeProPromo(); gotoPage("langganan"); });
+document.getElementById("promoTrialBtn").addEventListener("click", async ()=>{
+  if(!cicipAvailable()) return;
+  closeProPromo();
+  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis selama 14 hari? Kesempatan ini hanya tersedia satu kali.", "Aktifkan")) await startCicip();
 });
 document.getElementById("homeTier").addEventListener("click", ()=>{
   const info = subInfo();
-  if(info.state === "free" && cicipAvailable()){ offerUpgrade(); return; }
+  if(info.state === "free"){ if(!showProPromo("manual")) gotoPage("langganan"); return; }
   gotoPage("langganan");
 });
 /* ----- Harga paket & voucher (diatur admin, tersimpan di config/pricing) ----- */
@@ -6598,10 +6711,17 @@ function renderPricing(){
     const ppr = btn.querySelector(".ppr");
     if(ppr) ppr.innerHTML = "<b>" + rp(p.final) + "</b>" + (p.final < p.base ? '<span style="text-decoration:line-through">' + rp(p.base) + "</span>" : "");
     const ppm = btn.querySelector(".ppm");
-    if(ppm){ const per = Math.round(p.final / months / 100) * 100; ppm.textContent = months === 1 ? rp(p.final) + " / bulan" : ((per * months !== p.final ? "± " : "") + rp(per) + " / bulan"); }
+    if(ppm){ const per = Math.round(p.final / months / 100) * 100; let t = months === 1 ? rp(p.final) + " / bulan" : ((per * months !== p.final ? "sekitar " : "") + rp(per) + " / bulan"); if(days === "365"){ const perDay = Math.round(p.final / (months * 30) / 10) * 10; t += " · sekitar " + rp(perDay) + "/hari"; } ppm.textContent = t; }
     const h = btn.querySelector(".hemat");
     if(h){ const hemat = months * ((PRICING.plans["30"] || {}).price || 50000) - p.base; if(hemat > 0){ h.textContent = "HEMAT " + rp(hemat); h.style.display = ""; } else h.style.display = "none"; }
   });
+  /* Pop-up promosi Pro (build -88): harga mengikuti konfigurasi admin. */
+  const promoFinal = d => { const p = PRICING.plans[String(d)] || PRICING_DEFAULT.plans[String(d)]; return Math.round(p.price * (100 - (p.disc || 0)) / 100); };
+  const pp30 = document.getElementById("promoP30"), pp180 = document.getElementById("promoP180"), pp365 = document.getElementById("promoP365"), ppPer = document.getElementById("promoPer");
+  if(pp30) pp30.textContent = "1 Bulan — " + rp(promoFinal(30));
+  if(pp180) pp180.textContent = "6 Bulan — " + rp(promoFinal(180));
+  if(pp365) pp365.textContent = "1 Tahun — " + rp(promoFinal(365));
+  if(ppPer){ const perM = Math.round(promoFinal(365) / 12 / 100) * 100; const perD = Math.round(promoFinal(365) / 360 / 10) * 10; ppPer.textContent = "Paket 1 Tahun setara " + rp(perM) + " per bulan, sekitar " + rp(perD) + " per hari."; }
 }
 function applyVoucher(codeRaw, msgEl){
   const say = (t, ok)=>{ if(msgEl){ msgEl.textContent = t; msgEl.style.color = ok ? "var(--green)" : "var(--red)"; msgEl.style.display = t ? "" : "none"; } };
@@ -6759,10 +6879,10 @@ document.getElementById("subCancelBtn").addEventListener("click", async ()=>{
 function shopStatusText(s){
   const now = Date.now();
   if((s.planUntil || 0) > now) return "Pro s/d " + new Date(s.planUntil).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"});
-  if((s.cicipEnd || 0) > now) return "Cicip Pro — sisa " + Math.max(1, Math.ceil((s.cicipEnd - now) / SUB_DAY)) + " hari";
+  if((s.cicipEnd || 0) > now) return "Uji Coba Pro — sisa " + Math.max(1, Math.ceil((s.cicipEnd - now) / SUB_DAY)) + " hari";
   if(!s.fmV){
     const trialEnd = (s.verifiedAt || s.createdAt || now) + TRIAL_DAYS * SUB_DAY;
-    if(now < trialEnd) return "Trial lama — sisa " + Math.max(1, Math.ceil((trialEnd - now) / SUB_DAY)) + " hari";
+    if(now < trialEnd) return "Uji coba lama — sisa " + Math.max(1, Math.ceil((trialEnd - now) / SUB_DAY)) + " hari";
   }
   return "Gratis";
 }
