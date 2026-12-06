@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261206-93";
+var APP_BUILD = "20261206-94";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -397,12 +397,14 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .promo-dots button.active{width:20px; background:var(--accent)}
 /* Banner spotlight Pro di Beranda (build -93): hanya tier Free; cicip versi tenang */
 .home-tier{width:100%; margin:0 0 10px; text-align:left; cursor:pointer; font:inherit}
-.home-tier.calm{display:block; padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font-weight:700; font-size:13px}
-.home-tier.spotlight{display:flex; align-items:center; gap:12px; padding:14px 16px; border:none; border-radius:16px; color:#fff; background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000))}
+/* Build -94: banner Coba Pro dibuat ramping satu baris (tinggi 48px),
+   warna hijau agar berbeda dari biru aplikasi — pilihan user 6 Des. */
+.home-tier.calm{display:flex; align-items:center; min-height:48px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font-weight:700; font-size:13px}
+.home-tier.spotlight{display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; border:none; border-radius:12px; color:#fff; background:linear-gradient(135deg, #22c55e, #15803d)}
 .home-tier .ht-main{flex:1; min-width:0}
-.home-tier .ht-title{display:block; font-size:16px; font-weight:800}
-.home-tier .ht-sub{display:block; font-size:12px; opacity:.92; margin-top:2px}
-.home-tier .ht-cta{flex:none; background:#fff; color:var(--accent); font-weight:800; font-size:12.5px; border-radius:99px; padding:8px 14px}
+.home-tier .ht-title{display:block; font-size:12.5px; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.home-tier .ht-sub{display:block; font-size:11px; opacity:.92; line-height:1.3; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.home-tier .ht-cta{flex:none; background:#fff; color:#15803d; font-weight:800; font-size:11.5px; border-radius:99px; padding:5px 11px}
 
 /* Produk: tanpa kotak — ubin gambar lembut, teks mengalir di bawahnya */
 .prod{background:transparent; border:none; box-shadow:none; border-radius:0; padding:4px 3px; color:var(--text)}
@@ -505,6 +507,21 @@ body[data-page="kasir"] .headsearch{display:flex}
 #paywall.verify #pwFoot{display:none !important}
 #pwVerifyBox{display:none}
 #paywall.verify #pwVerifyBox{display:block}
+/* Mode Play Store (build -94): aplikasi dari Google Play hanya menampilkan
+   status akun — semua unsur jualan (harga paket, voucher, pembayaran,
+   tombol WhatsApp) disembunyikan. Kelas .playmode dipasang playMode(). */
+body.playmode #page-langganan .planbtn,
+body.playmode #subVoucherRow,
+body.playmode #vMsg,
+body.playmode #subDiff,
+body.playmode #subPayBox,
+body.playmode #subRenewBtn,
+body.playmode #promoModal .promo-price,
+body.playmode #promoSubBtn,
+body.playmode #paywall .planbtn,
+body.playmode #paywall .pwsteps,
+body.playmode #paywall .pwinner > .row,
+body.playmode #paywall #pwVMsg{display:none !important}
 .paygrid button.locked{opacity:.45}
 .paywall.show{display:flex}
 .pwinner{width:100%; max-width:400px; text-align:center; color:#fff}
@@ -1352,7 +1369,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <button class="plancard planbtn" data-plan="30" data-label="1 Bulan" data-price="50000"><span class="pradio"></span><span><span class="pnm">1 Bulan</span><span class="ppm" style="display:block">Rp50.000 / bulan</span></span><span class="ppr"><b>Rp50.000</b></span></button>
       <button class="plancard planbtn" data-plan="180" data-label="6 Bulan" data-price="250000"><span class="pradio"></span><span><span class="pnm">6 Bulan<span class="hemat">HEMAT 50RB</span></span><span class="ppm" style="display:block">sekitar Rp41.700 / bulan</span></span><span class="ppr"><b>Rp250.000</b></span></button>
       <button class="plancard planbtn best sel" data-plan="365" data-label="1 Tahun" data-price="450000"><span class="pbadge">PALING HEMAT</span><span class="pradio"></span><span><span class="pnm">1 Tahun<span class="hemat">HEMAT 150RB</span></span><span class="ppm" style="display:block">Rp37.500 / bulan · sekitar Rp1.250/hari</span></span><span class="ppr"><b>Rp450.000</b></span></button>
-      <div class="row" style="margin-top:2px">
+      <div class="row" id="subVoucherRow" style="margin-top:2px">
         <input id="vCode" type="text" placeholder="Kode voucher" autocomplete="off" style="flex:1; text-transform:uppercase">
         <button class="btn" id="vApply" style="flex:none">Pakai</button>
       </div>
@@ -6634,6 +6651,26 @@ async function startCicip(){
   await dlgAlert("Uji Coba Pro aktif 14 hari. Semua fitur Pro terbuka.");
   return true;
 }
+/* ---------- Mode Play Store (build -94, ADR-0004) ----------
+   Penjualan hanya di web browser & WhatsApp. Bila aplikasi dipasang
+   dari Google Play Store, di dalam aplikasi TIDAK boleh ada harga,
+   ajakan membeli, atau pembayaran luar — halaman Langganan menjadi
+   status akun saja. Deteksi: wrapper Android memeriksa installer
+   (com.android.vending = Play) lalu menyediakannya lewat
+   OngAndroid.isPlayBuild() dan window.__PLAY_BUILD__. Di browser
+   biasa dan APK sideload (GitHub) keduanya tidak ada/false, jadi
+   mode normal: tampilan Langganan lengkap seperti biasa. */
+function playMode(){
+  try{
+    if(window.__PLAY_BUILD__ === true) return true;
+    if(window.__PLAY_BUILD__ === false) return false;
+    if(window.OngaAndroid && typeof window.OngaAndroid.isPlayBuild === "function") return !!window.OngaAndroid.isPlayBuild();
+  }catch(e){}
+  return false;
+}
+function applyPlayMode(){
+  if(document.body) document.body.classList.toggle("playmode", playMode());
+}
 /* ---------- Pop-up promosi Pro (build -88) ----------
    Tampil saat: (1) fitur/batas terkunci diketuk di mode Free,
    (2) satu kali saat masa uji coba berakhir, (3) tombol Lihat Pro /
@@ -6642,6 +6679,7 @@ async function startCicip(){
 let promoMuted = false;
 function kasirBusy(){ return document.body.dataset.page === "kasir" && typeof cart !== "undefined" && cart.length > 0; }
 function showProPromo(reason){
+  applyPlayMode();
   if(typeof isProTier === "function" && isProTier()) return false;
   if(kasirBusy()) return false;
   if(reason !== "manual" && promoMuted) return false;
@@ -6695,6 +6733,7 @@ function setWaLink(a, req){
 }
 function renderSub(){
   fmMigrate();
+  applyPlayMode();
   const info = subInfo();
   const req = DB.settings.subRequest || null;
   const el = document.getElementById("subStatus");
@@ -6706,17 +6745,27 @@ function renderSub(){
   } else if(info.state === "aktif"){
     if(el) el.textContent = "Pro aktif sampai dengan " + fmtD(info.until) + ".";
     if(payBox) payBox.style.display = "none";
-    /* Build -89: pengingat perpanjangan H-3/H-1 di dalam aplikasi. */
+    /* Build -89: pengingat perpanjangan H-3/H-1 di dalam aplikasi.
+       Mode Play (-94): teks dibuat netral, tanpa ajakan memperpanjang. */
     const daysLeftPro = Math.ceil((info.until - serverNowFloor()) / SUB_DAY);
     if(daysLeftPro <= 3){
       const sw2 = document.getElementById("subWarn");
-      if(sw2){ sw2.textContent = daysLeftPro <= 0 ? "Pro berakhir hari ini. Perpanjang agar fitur Pro tidak terputus." : daysLeftPro === 1 ? "Pro berakhir besok. Perpanjang agar fitur Pro tidak terputus." : "Pro berakhir dalam " + daysLeftPro + " hari. Perpanjang agar fitur Pro tidak terputus."; sw2.style.display = ""; }
+      if(sw2){ sw2.textContent = playMode()
+        ? (daysLeftPro <= 0 ? "Pro berakhir hari ini." : daysLeftPro === 1 ? "Pro berakhir besok." : "Pro berakhir dalam " + daysLeftPro + " hari.")
+        : (daysLeftPro <= 0 ? "Pro berakhir hari ini. Perpanjang agar fitur Pro tidak terputus." : daysLeftPro === 1 ? "Pro berakhir besok. Perpanjang agar fitur Pro tidak terputus." : "Pro berakhir dalam " + daysLeftPro + " hari. Perpanjang agar fitur Pro tidak terputus."); sw2.style.display = ""; }
       const rb2 = document.getElementById("subRenewBtn");
-      if(rb2) rb2.style.display = "";
+      if(rb2) rb2.style.display = playMode() ? "none" : "";
     }
   } else if(req){
-    if(el) el.textContent = "Menunggu pembayaran — " + req.plan + " · " + rp(req.price) + ".";
-    if(payBox){ payBox.style.display = ""; setWaLink(document.getElementById("subWaBtn"), req); }
+    if(playMode()){
+      /* Mode Play (-94): permintaan yang sudah tercatat ditampilkan
+         netral, tanpa harga dan tanpa instruksi membayar. */
+      if(el) el.textContent = "Permintaan langganan tercatat.";
+      if(payBox) payBox.style.display = "none";
+    } else {
+      if(el) el.textContent = "Menunggu pembayaran — " + req.plan + " · " + rp(req.price) + ".";
+      if(payBox){ payBox.style.display = ""; setWaLink(document.getElementById("subWaBtn"), req); }
+    }
   } else if(info.state === "cicip"){
     if(el) el.textContent = "Masa Uji Coba Pro berakhir pada " + fmtD(info.until) + " (sisa " + info.daysLeft + " hari).";
     if(payBox) payBox.style.display = "none";
@@ -6746,7 +6795,7 @@ function renderSub(){
   const dsb = document.getElementById("drawerSub");
   if(dsb){
     if(info.state === "aktif"){ dsb.textContent = "Pro s/d " + fmtD(info.until); dsb.className = "dsub"; }
-    else if(req){ dsb.textContent = "Menunggu pembayaran"; dsb.className = "dsub warn"; }
+    else if(req){ if(playMode()){ dsb.textContent = "Permintaan tercatat"; dsb.className = "dsub"; } else { dsb.textContent = "Menunggu pembayaran"; dsb.className = "dsub warn"; } }
     else if(info.state === "cicip"){ dsb.textContent = "Uji Coba Pro — sisa " + info.daysLeft + " hari"; dsb.className = "dsub warn"; }
     else if(info.state === "belum-verifikasi"){ dsb.textContent = "Belum verifikasi email"; dsb.className = "dsub warn"; }
     else { dsb.textContent = "Versi Gratis"; dsb.className = "dsub warn"; }
@@ -6755,7 +6804,7 @@ function renderSub(){
   const rb = document.getElementById("subRenewBtn");
   const warnOn = info.state === "aktif" && Math.ceil((info.until - serverNowFloor()) / SUB_DAY) <= 3;
   if(sw && !warnOn) sw.style.display = "none";
-  if(rb) rb.style.display = warnOn ? "" : "none";
+  if(rb) rb.style.display = warnOn && !playMode() ? "" : "none";
   /* Build -88: masa uji coba berakhir -> tawarkan Pro satu kali. */
   if(info.state === "free" && DB.settings.cicipUsed && (DB.settings.cicipEnd || 0) > 0 && !DB.settings.promoEndSeen){
     if(showProPromo("expired")){ DB.settings.promoEndSeen = true; save(); }
@@ -6981,6 +7030,7 @@ document.getElementById("admVList").addEventListener("click", async e=>{
 renderPricing();
 
 async function requestPlan(days, label, price){
+  if(playMode()) return; /* Mode Play (-94): tidak ada pembelian dari dalam aplikasi. */
   if(!currentUser){ dlgAlert("Masuk dulu untuk berlangganan."); return; }
   if(!await dlgConfirm("Minta paket " + label + " — " + rp(price) + "?", "Minta Paket")) return;
   let vcode = null;

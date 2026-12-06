@@ -75,8 +75,28 @@ class MainActivity : AppCompatActivity() {
         fileUploadCallback = null
     }
 
+    /* Sumber pemasangan aplikasi: "com.android.vending" berarti dipasang
+       dari Google Play Store. Dipakai web untuk menyalakan mode Play
+       (build -94): aplikasi dari Play hanya menampilkan status akun,
+       tanpa harga/ajakan membeli/pembayaran luar. Sideload (APK GitHub)
+       dan sumber lain menghasilkan false -> tampilan normal. */
+    private fun isPlayStoreInstall(): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                packageManager.getInstallSourceInfo(packageName).installingPackageName == "com.android.vending"
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getInstallerPackageName(packageName) == "com.android.vending"
+            }
+        } catch (e: Exception) { false }
+    }
+
     /** Dipanggil dari JavaScript di halaman web: window.OngaAndroid.print() */
     inner class PrintBridge(private val context: Context) {
+        /** True bila aplikasi dipasang dari Google Play Store (mode Play, build -94). */
+        @JavascriptInterface
+        fun isPlayBuild(): Boolean = isPlayStoreInstall()
+
         @JavascriptInterface
         fun print() {
             (context as? Activity)?.runOnUiThread { printCurrentPage(58) }
@@ -414,6 +434,13 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(PrintBridge(this), "OngaAndroid")
 
         webView.webViewClient = object : WebViewClient() {
+            /* Tanam flag mode Play sedini mungkin; jalur utama tetap
+               OngAndroid.isPlayBuild() yang bisa dipanggil web kapan pun. */
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                view?.evaluateJavascript("window.__PLAY_BUILD__ = " + isPlayStoreInstall() + ";", null)
+            }
+
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
                 request: WebResourceRequest?
