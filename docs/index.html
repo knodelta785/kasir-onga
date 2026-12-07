@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261207-98";
+var APP_BUILD = "20261207-99";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -366,6 +366,10 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .modal .sheet{border-radius:26px 26px 0 0}
 .authgate .box{border:none; border-radius:28px}
 
+/* Build -99: pop-up Pro melayang, tidak menempel tepi bawah layar,
+   agar latar dan cara menutupnya terlihat jelas. */
+#promoModal, #featureProModal{align-items:center; padding:18px 14px calc(18px + env(safe-area-inset-bottom))}
+#promoModal .sheet, #featureProModal .sheet{width:min(100%,560px); max-height:calc(100dvh - 36px - env(safe-area-inset-bottom)); border-radius:28px; box-shadow:0 24px 60px rgba(2,6,23,.28)}
 /* Pop-up promosi Pro (build -88; mockup FigCraft popup-pro-kasir-onga) */
 .promo-head{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); border-radius:16px; padding:16px; color:#fff; position:relative}
 .promo-head h3{margin:0 40px 4px 0; font-size:20px}
