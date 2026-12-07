@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261206-94";
+var APP_BUILD = "20261207-96";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -397,14 +397,34 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .promo-dots button.active{width:20px; background:var(--accent)}
 /* Banner spotlight Pro di Beranda (build -93): hanya tier Free; cicip versi tenang */
 .home-tier{width:100%; margin:0 0 10px; text-align:left; cursor:pointer; font:inherit}
-/* Build -94: banner Coba Pro dibuat ramping satu baris (tinggi 48px),
-   warna hijau agar berbeda dari biru aplikasi — pilihan user 6 Des. */
+/* Build -95: banner Coba Pro kembali putih dengan teks hitam berjalan
+   (running text) agar lebih mendapat spotlight — permintaan user 7 Des. */
 .home-tier.calm{display:flex; align-items:center; min-height:48px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font-weight:700; font-size:13px}
-.home-tier.spotlight{display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; border:none; border-radius:12px; color:#fff; background:linear-gradient(135deg, #22c55e, #15803d)}
-.home-tier .ht-main{flex:1; min-width:0}
-.home-tier .ht-title{display:block; font-size:12.5px; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.home-tier .ht-sub{display:block; font-size:11px; opacity:.92; line-height:1.3; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.home-tier .ht-cta{flex:none; background:#fff; color:#15803d; font-weight:800; font-size:11.5px; border-radius:99px; padding:5px 11px}
+.home-tier.spotlight{display:block; min-height:48px; padding:0; overflow:hidden; border:1px solid #e2e8f0; border-radius:12px; background:#fff; color:#111827; box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.home-tier .ht-marquee{display:flex; width:max-content; min-height:48px; align-items:center; animation:htRun 16s linear infinite; will-change:transform}
+.home-tier .ht-marquee span{flex:none; padding-right:30px; white-space:nowrap; font-size:14px; font-weight:900; letter-spacing:.01em}
+@keyframes htRun{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.home-tier .ht-marquee{animation:none}}
+/* Build -95: tanda Pro pada menu terkunci di Versi Gratis. */
+.pro-tag{display:none; flex:none; align-items:center; border:1.5px solid #b45309; color:#b45309; background:#fff7ed; border-radius:6px; padding:1px 6px; font-size:10px; line-height:1.35; font-weight:900}
+body[data-tier="free"] .pro-tag{display:inline-flex}
+.pro-tag.always{display:inline-flex}
+nav.tabs button .pro-tag{margin-left:auto}
+#bottomNav button{position:relative}
+#bottomNav .pro-tag{position:absolute; top:5px; right:8px; padding:0 4px; font-size:9px}
+.home-tile .pro-tag{position:absolute; top:6px; right:6px; padding:0 4px; font-size:9px}
+/* Build -95: pop-up Pro khusus per menu terkunci. */
+.feature-top{display:flex; align-items:center; gap:8px}
+.feature-top h3{margin:0; font-size:18px}
+.feature-x{margin-left:auto; width:38px; height:38px; border:none; border-radius:50%; background:var(--surface2); color:var(--text); font-size:15px; cursor:pointer}
+.feature-visual{margin-top:14px; border-radius:16px; overflow:hidden; background:var(--surface2); border:1px solid var(--border)}
+.feature-visual img{display:block; width:100%; height:300px; object-fit:cover; object-position:top center}
+.feature-title{font-size:19px; margin:16px 0 4px}
+.feature-desc{margin:0; color:var(--muted); font-size:13px}
+.feature-list{margin-top:12px; display:grid; gap:7px}
+.feature-row{display:flex; gap:9px; align-items:flex-start; font-size:13px; line-height:1.35}
+.feature-check{flex:none; width:20px; height:20px; border-radius:50%; background:color-mix(in srgb, var(--accent) 16%, var(--surface)); color:var(--accent); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center}
+body.playmode #featureSubBtn{display:none}
 
 /* Produk: tanpa kotak — ubin gambar lembut, teks mengalir di bawahnya */
 .prod{background:transparent; border:none; box-shadow:none; border-radius:0; padding:4px 3px; color:var(--text)}
@@ -972,19 +992,19 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
   <div class="dsec">TRANSAKSI</div>
   <button data-page="kasir"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg></span><span class="tl">Transaksi</span></button>
   <button data-page="riwayat"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span class="tl">Riwayat</span></button>
-  <button data-page="pembelian"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="tl">Pembelian</span></button>
-  <button data-page="pengeluaran"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span><span class="tl">Pengeluaran</span></button>
+  <button data-page="pembelian"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="tl">Pembelian</span><span class="pro-tag">Pro</span></button>
+  <button data-page="pengeluaran"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span><span class="tl">Pengeluaran</span><span class="pro-tag">Pro</span></button>
   <button class="dact" id="drawerHold"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span><span class="tl">Simpan Dulu</span></button>
   <div class="dsec">MANAJEMEN</div>
   <button data-page="produk"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span class="tl">Barang &amp; Jasa</span></button>
-  <button data-page="pelanggan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="tl">Pelanggan</span></button>
-  <button data-page="supplier"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span><span class="tl">Supplier</span></button>
-  <button class="dact" id="drawerCats"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="tl">Kategori</span></button>
+  <button data-page="pelanggan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="tl">Pelanggan</span><span class="pro-tag">Pro</span></button>
+  <button data-page="supplier"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span><span class="tl">Supplier</span><span class="pro-tag">Pro</span></button>
+  <button class="dact" id="drawerCats"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="tl">Kategori</span><span class="pro-tag">Pro</span></button>
   <div class="dsec">KEUANGAN</div>
-  <button data-page="piutang"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="tl">Piutang</span></button>
-  <button data-page="laporan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span><span class="tl">Laporan</span></button>
-  <button data-page="analisa"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span class="tl">Analisa</span></button>
-  <button data-page="insight"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.2 12.3c-.6.5-.8 1.2-.8 2.2h10c0-1-.2-1.7-.8-2.2A7 7 0 0 0 12 2z"/></svg></span><span class="tl">Insight Bisnis</span></button>
+  <button data-page="piutang"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="tl">Piutang</span><span class="pro-tag">Pro</span></button>
+  <button data-page="laporan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span><span class="tl">Laporan</span><span class="pro-tag">Pro</span></button>
+  <button data-page="analisa"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span class="tl">Analisa</span><span class="pro-tag">Pro</span></button>
+  <button data-page="insight"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.2 12.3c-.6.5-.8 1.2-.8 2.2h10c0-1-.2-1.7-.8-2.2A7 7 0 0 0 12 2z"/></svg></span><span class="tl">Insight Bisnis</span><span class="pro-tag">Pro</span></button>
   <button data-page="admin" id="navAdmin" style="display:none"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="tl">Admin</span></button>
   <div class="dsec">LAINNYA</div>
   <button data-page="langganan"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span class="tl">Langganan</span></button>
@@ -1027,7 +1047,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <div class="home-short">
       <button class="home-tile" data-goto="kasir" data-hold="1"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>Simpan Dulu<span class="hbdg" id="homeHoldBadge" style="display:none">0</span></button>
       <button class="home-tile" data-goto="produk"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>Barang &amp; Jasa</button>
-      <button class="home-tile" data-goto="pelanggan"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Pelanggan</button>
+      <button class="home-tile" data-goto="pelanggan"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Pelanggan<span class="pro-tag">Pro</span></button>
       <button class="home-tile" data-goto="pengaturan"><span class="ti"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>Pengaturan</button>
     </div>
   </section>
@@ -1111,7 +1131,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
   <nav id="bottomNav">
     <button data-bnav="beranda" class="active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Beranda</button>
     <button data-bnav="kasir"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg>Transaksi</button>
-    <button data-bnav="insight"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.2 12.3c-.6.5-.8 1.2-.8 2.2h10c0-1-.2-1.7-.8-2.2A7 7 0 0 0 12 2z"/></svg>Insight</button>
+    <button data-bnav="insight"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.2 12.3c-.6.5-.8 1.2-.8 2.2h10c0-1-.2-1.7-.8-2.2A7 7 0 0 0 12 2z"/></svg>Insight<span class="pro-tag">Pro</span></button>
     <button data-bnav="riwayat"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Riwayat</button>
     <button data-bnav="menu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>Menu</button>
   </nav>
@@ -1123,7 +1143,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
       <button class="btn owner-only" id="genAllBtn">Buat SKU & Barcode</button>
       <button class="btn owner-only" id="importBtn">Impor Excel</button>
       <button class="btn owner-only" id="autoImgBtn">🖼 Foto Otomatis</button>
-      <button class="btn owner-only" id="catManageBtn">Kategori</button>
+      <button class="btn owner-only" id="catManageBtn">Kategori <span class="pro-tag">Pro</span></button>
       <button class="btn owner-only" id="prodArchBtn">Arsip</button>
       <button class="btn owner-only" id="prodSelectBtn">Pilih</button>
       <button class="btn primary owner-only" id="addProductBtn">+ Tambah</button>
@@ -1497,17 +1517,48 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
           <img src="img/pro-analisa.jpg" alt="Tampilan Analisa Kasir Onga Pro" loading="lazy">
           <figcaption><b>Analisa</b><span>Produk terlaris dan tren penjualan toko Anda.</span></figcaption>
         </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-pembelian.jpg" alt="Tampilan Pembelian Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Pembelian</b><span>Stok masuk dan hutang supplier tercatat rapi.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-pengeluaran.jpg" alt="Tampilan Pengeluaran Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Pengeluaran</b><span>Biaya toko tercatat dan mudah dipantau.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-pelanggan.jpg" alt="Tampilan Pelanggan Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Pelanggan</b><span>Data pelanggan siap dipakai saat transaksi.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-supplier.jpg" alt="Tampilan Supplier Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Supplier</b><span>Data supplier dan hutangnya satu tempat.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-piutang.jpg" alt="Tampilan Piutang Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Piutang</b><span>Sisa piutang dan jatuh tempo terpantau.</span></figcaption>
+        </figure>
+        <figure class="promo-slide">
+          <img src="img/pro-kategori.jpg" alt="Tampilan Kategori Kasir Onga Pro" loading="lazy">
+          <figcaption><b>Kategori</b><span>Produk tertata dalam banyak kategori.</span></figcaption>
+        </figure>
       </div>
       <div class="promo-dots" id="promoDots">
         <button class="active" data-slide="0" aria-label="Lihat Beranda"></button>
         <button data-slide="1" aria-label="Lihat Insight Bisnis"></button>
         <button data-slide="2" aria-label="Lihat Laporan"></button>
         <button data-slide="3" aria-label="Lihat Analisa"></button>
+        <button data-slide="4" aria-label="Lihat Pembelian"></button>
+        <button data-slide="5" aria-label="Lihat Pengeluaran"></button>
+        <button data-slide="6" aria-label="Lihat Pelanggan"></button>
+        <button data-slide="7" aria-label="Lihat Supplier"></button>
+        <button data-slide="8" aria-label="Lihat Piutang"></button>
+        <button data-slide="9" aria-label="Lihat Kategori"></button>
       </div>
     </div>
     <div class="promo-group">
       <h4>Penjualan</h4>
       <div class="promo-row"><span class="promo-check">✓</span><div><b>Produk tanpa batas</b><span>Tidak dibatasi 100 produk.</span></div></div>
+      <div class="promo-row"><span class="promo-check">✓</span><div><b>Kategori tanpa batas</b><span>Versi Gratis hanya 1 kategori.</span></div></div>
       <div class="promo-row"><span class="promo-check">✓</span><div><b>Semua metode pembayaran</b><span>Tunai, QRIS, Transfer, E-Wallet, dan Piutang.</span></div></div>
       <div class="promo-row"><span class="promo-check">✓</span><div><b>Diskon &amp; harga grosir bertingkat</b><span>Harga khusus pelanggan grosir.</span></div></div>
     </div>
@@ -1533,6 +1584,23 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <button class="btn primary block" id="promoTrialBtn" style="margin-top:14px">Coba Pro Gratis 14 Hari</button>
     <button class="btn block" id="promoSubBtn" style="margin-top:8px">Berlangganan Sekarang</button>
     <button class="btn ghost block" id="promoLaterBtn" style="margin-top:2px">Nanti Saja</button>
+  </div>
+</div>
+
+<!-- ================= POP-UP PRO PER MENU (build -95) ================= -->
+<div class="modal" id="featureProModal" style="z-index:96">
+  <div class="sheet">
+    <div class="feature-top">
+      <h3>Kasir Onga Pro</h3><span class="pro-tag always">Pro</span>
+      <button class="feature-x" id="featureX" aria-label="Tutup">✕</button>
+    </div>
+    <div class="feature-visual"><img id="featureProImg" alt="" loading="lazy"></div>
+    <h3 class="feature-title" id="featureProTitle"></h3>
+    <p class="feature-desc" id="featureProDesc"></p>
+    <div class="feature-list" id="featureProList"></div>
+    <button class="btn primary block" id="featureTrialBtn" style="margin-top:16px">Coba Pro Gratis 14 Hari</button>
+    <button class="btn block" id="featureSubBtn" style="margin-top:8px">Berlangganan Sekarang</button>
+    <button class="btn ghost block" id="featureLaterBtn" style="margin-top:2px">Nanti Saja</button>
   </div>
 </div>
 
@@ -1777,7 +1845,7 @@ html[data-theme="dark"] .sbadge.warn{color:#fbbf24}
     <label>SKU</label><input id="pmSku" placeholder="Otomatis bila kosong">
     <label>Barcode</label><input id="pmBarcode" placeholder="Otomatis bila kosong" inputmode="numeric">
     <div id="pmBarcodeView" style="margin-top:6px"></div>
-    <label>Kategori</label><input id="pmCat" placeholder="Pilih atau ketik kategori baru" autocomplete="off">
+    <label>Kategori <span class="pro-tag">Pro</span></label><input id="pmCat" placeholder="Pilih atau ketik kategori baru" autocomplete="off">
     <div class="catchips" id="pmCatChips"></div>
     <label>Ikon (emoji)</label><input id="pmEmoji" maxlength="4" placeholder="📦">
     <div class="row">
@@ -3200,6 +3268,17 @@ function updateAccountUI(){
 persistDb()
 
 /* ---------- tema & aksen ---------- */
+/* Build -95: satu sumber nama toko untuk header, drawer, dan akun.
+   Sinkronisasi dapat mengganti DB.settings.shopName sesudah applyTheme;
+   tanpa ini header bisa tertinggal "Toko Saya" sementara akun sudah
+   menampilkan nama toko yang benar. */
+function syncShopNameUI(){
+  const name = ((DB.settings && DB.settings.shopName) || "Toko Saya").trim() || "Toko Saya";
+  ["shopNameTop","drawerShop","amShop"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.textContent = name;
+  });
+}
 function applyTheme(){
   document.documentElement.dataset.theme = DB.settings.theme;
   const sw = document.getElementById("amSwitch");
@@ -3209,7 +3288,7 @@ function applyTheme(){
     document.documentElement.style.setProperty("--accent", DB.settings.accent);
     document.documentElement.style.setProperty("--accent-dark", DB.settings.accent);
   }
-  document.getElementById("shopNameTop").textContent = DB.settings.shopName;
+  syncShopNameUI();
 }
 function toggleTheme(){ DB.settings.theme = DB.settings.theme==="dark" ? "light" : "dark"; save(); applyTheme(); syncSettingsForm(); }
 
@@ -3218,7 +3297,7 @@ function toggleTheme(){ DB.settings.theme = DB.settings.theme==="dark" ? "light"
    Halaman lain memicu penawaran Uji Coba Pro / Langganan, bukan error. ---------- */
 function isFreePage(page){ return ["beranda","kasir","produk","riwayat","langganan","pengaturan","akundata","admin"].includes(page); }
 function gotoPage(page){
-  if(!isFreePage(page) && typeof isProTier === "function" && !isProTier()){ offerUpgrade(); return; }
+  if(!isFreePage(page) && typeof isProTier === "function" && !isProTier()){ closeDrawer(); offerUpgrade(page); return; }
   document.body.dataset.page = page;
   document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("active", x.dataset.page===page));
   document.querySelectorAll("#bottomNav [data-bnav]").forEach(x=>x.classList.toggle("active", x.dataset.bnav===page));
@@ -3237,7 +3316,7 @@ function closeDrawer(){ const t = document.getElementById("tabs"); if(t) t.class
 document.getElementById("menuBtn").addEventListener("click", openDrawer);
 document.getElementById("drawerOverlay").addEventListener("click", closeDrawer);
 document.getElementById("drawerHold").addEventListener("click", ()=>{ gotoPage("kasir"); document.getElementById("holdListBtn").click(); });
-document.getElementById("drawerCats").addEventListener("click", ()=>{ if(roleMode==="kasir") return; gotoPage("produk"); document.getElementById("catManageBtn").click(); });
+document.getElementById("drawerCats").addEventListener("click", ()=>{ if(roleMode==="kasir") return; if(!isProTier()){ closeDrawer(); offerUpgrade("kategori"); return; } gotoPage("produk"); document.getElementById("catManageBtn").click(); });
 document.getElementById("drawerAccount").addEventListener("click", ()=>{ closeDrawer(); document.getElementById("avatarBtn").click(); });
 document.getElementById("bottomNav").addEventListener("click", e=>{
   const b = e.target.closest("[data-bnav]"); if(!b) return;
@@ -3503,6 +3582,18 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick = closeModals);
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click", e=>{ if(e.target===m) closeModals(); }));
 
 const catName = id => (DB.categories.find(c=>c.id===id)||{}).name || "-";
+/* Build -96: Versi Gratis hanya 1 kategori, Pro tanpa batas.
+   Kategori Free adalah kategori pertama yang sudah ada; bila belum ada,
+   dibuat "Umum" saat produk disimpan/diimpor. Kategori lama di luar itu
+   tidak dihapus dari data. */
+function freeCategory(create){
+  if(!DB.categories.length && create){
+    const c = {id:uid(), name:"Umum"};
+    DB.categories.push(c);
+    return c;
+  }
+  return DB.categories[0] || null;
+}
 const prodById = id => DB.products.find(p=>p.id===id);
 
 /* ============================================================ KASIR */
@@ -3517,7 +3608,9 @@ let cartFromVoid = null; // id transaksi batal yang sedang dilanjutkan (hasilnya
 function renderKasir(){
   if(!cart.length){ cartFromVoid = null; paySeen = false; }
   // chips kategori: Terlaris + kategori (tanpa "Semua"; membungkus ke baris berikutnya)
-  const chips = [{id:"terlaris", name:"Terlaris"}, ...DB.categories];
+  const visibleCats = isProTier() ? DB.categories : DB.categories.slice(0,1);
+  if(!isProTier() && activeCat !== "terlaris" && (!visibleCats[0] || activeCat !== visibleCats[0].id)) activeCat = "terlaris";
+  const chips = [{id:"terlaris", name:"Terlaris"}, ...visibleCats];
   setHTML(document.getElementById("catChips"), chips.map(c=>
     `<button class="${activeCat===c.id?"active":""}" data-cat="${c.id}">${esc(c.name)}</button>`).join(""));
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -4224,11 +4317,21 @@ function renderProduk(){
     </div>`).join("") || `<div class="empty">${prodShowArchived ? "Arsip kosong." : (pq ? "Produk tidak ditemukan." : "Belum ada produk.")}</div>`;
 }
 function renderCatChips(){
-  const cur = document.getElementById("pmCat").value.trim().toLowerCase();
-  document.getElementById("pmCatChips").innerHTML = DB.categories.map(c=>
+  const input = document.getElementById("pmCat");
+  const free = !isProTier();
+  input.disabled = free;
+  if(free) input.value = (freeCategory(false) || {}).name || "Umum";
+  const cur = input.value.trim().toLowerCase();
+  const cats = free ? DB.categories.slice(0,1) : DB.categories;
+  document.getElementById("pmCatChips").innerHTML = cats.map(c=>
     `<button type="button" data-catname="${esc(c.name)}" class="${cur===c.name.toLowerCase()?"on":""}">${esc(c.name)}</button>`).join("");
 }
 function fillCatSelect(sel, val){
+  if(!isProTier()){
+    sel.value = (freeCategory(false) || {}).name || "Umum";
+    renderCatChips();
+    return;
+  }
   const c = DB.categories.find(x=>x.id===val);
   sel.value = c ? c.name : "";
   renderCatChips();
@@ -4507,6 +4610,7 @@ document.getElementById("importGo").onclick = ()=>{
   }
   const catCache = {};
   const catIdFor = nm => {
+    if(!isProTier()) return freeCategory(true).id;
     nm = (nm || "").trim() || "Lainnya";
     const k = nm.toLowerCase();
     if(catCache[k]) return catCache[k];
@@ -4818,9 +4922,14 @@ document.getElementById("pmSave").onclick = ()=>{
   if(!name){ dlgAlert("Nama produk wajib diisi."); return; }
   const id = document.getElementById("pmId").value;
   if(!id && !isProTier() && DB.products.length >= FREE_PROD_MAX){ dlgAlert("Versi Gratis maksimal 100 produk.").then(()=>offerUpgrade()); return; }
-  let catNameIn = document.getElementById("pmCat").value.trim() || "Lainnya";
-  let cat = DB.categories.find(c=>c.name.toLowerCase()===catNameIn.toLowerCase());
-  if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
+  let cat;
+  if(!isProTier()){
+    cat = freeCategory(true);
+  } else {
+    let catNameIn = document.getElementById("pmCat").value.trim() || "Lainnya";
+    cat = DB.categories.find(c=>c.name.toLowerCase()===catNameIn.toLowerCase());
+    if(!cat){ cat = {id:uid(), name:catNameIn}; DB.categories.push(cat); }
+  }
   const data = {name, sku:document.getElementById("pmSku").value.trim(), catId:cat.id,
     emoji:document.getElementById("pmEmoji").value.trim()||"📦",
     price:Math.max(0, moneyParse(document.getElementById("pmPrice").value)), cost:Math.max(0, moneyParse(document.getElementById("pmCost").value)),
@@ -4873,12 +4982,14 @@ document.getElementById("smSave").onclick = ()=>{
   save(); closeModals(); renderAll();
 };
 document.getElementById("catManageBtn").onclick = ()=>{
+  if(!isProTier()){ offerUpgrade("kategori"); return; }
   document.getElementById("catList").innerHTML = DB.categories.map(c=>`
     <div class="card row"><b style="flex:1">${esc(c.name)}</b>
     <button class="btn sm red" data-delcat="${c.id}">Hapus</button></div>`).join("");
   openModal("catModal");
 };
 document.getElementById("addCatBtn").onclick = ()=>{
+  if(!isProTier()){ closeModals(); offerUpgrade("kategori"); return; }
   const n = document.getElementById("newCatName").value.trim(); if(!n) return;
   DB.categories.push({id:uid(), name:n}); save(); document.getElementById("newCatName").value="";
   document.getElementById("catManageBtn").click(); renderAll();
@@ -6102,7 +6213,7 @@ function renderBeranda(){
   document.getElementById("homeTopSec").style.display = (kasir || freeHome) ? "none" : "";
   document.getElementById("homeRecentSec").style.display = (kasir || freeHome) ? "none" : "";
   document.getElementById("homeAlertSec").style.display = freeHome ? "none" : "";
-  document.querySelectorAll(".home-short .home-tile").forEach(t => { t.style.display = ((kasir && ["pelanggan","pengaturan"].includes(t.dataset.goto)) || (freeHome && t.dataset.goto === "pelanggan")) ? "none" : ""; });
+  document.querySelectorAll(".home-short .home-tile").forEach(t => { t.style.display = (kasir && ["pelanggan","pengaturan"].includes(t.dataset.goto)) ? "none" : ""; });
   paintHomeTier();
   const hb = document.getElementById("homeHoldBadge"); hb.textContent = DB.held.length; hb.style.display = DB.held.length ? "" : "none";
   const ds = document.getElementById("drawerShop"); if(ds) ds.textContent = DB.settings.shopName;
@@ -6180,6 +6291,7 @@ document.getElementById("xpList").addEventListener("click", e=>{
 const PAGE_RENDER = {beranda:renderBeranda, kasir:renderKasir, produk:renderProduk, riwayat:renderRiwayat, laporan:renderLaporan, analisa:renderAnalisa, insight:renderInsight, pelanggan:renderPelanggan, piutang:renderPiutang, supplier:renderSupplier, pembelian:renderPembelian, pengeluaran:renderPengeluaran, pengaturan:()=>{ syncSettingsForm(); }};
 const dirtyPages = new Set(Object.keys(PAGE_RENDER));
 function renderAll(){
+  syncShopNameUI();
   const cur = document.body.dataset.page || "beranda";
   Object.keys(PAGE_RENDER).forEach(p=>{ if(p === cur){ PAGE_RENDER[p](); dirtyPages.delete(p); } else dirtyPages.add(p); });
 }
@@ -6253,6 +6365,7 @@ function renderAvatar(){
     else { amImg.style.display = "none"; amIni.style.display = ""; amIni.textContent = initial; }
   }
   if(amShop) amShop.textContent = name;
+  syncShopNameUI();
   const del = document.getElementById("amAvatarDel");
   if(del) del.style.display = (photo && roleMode !== "kasir") ? "" : "none";
 }
@@ -6676,6 +6789,34 @@ function applyPlayMode(){
    (2) satu kali saat masa uji coba berakhir, (3) tombol Lihat Pro /
    chip Beranda. Tidak tampil saat transaksi kasir sedang berjalan,
    dan "Nanti Saja" membisukan penawaran pasif selama sesi berjalan. */
+/* Build -95: isi pop-up khusus untuk tiap menu terkunci. */
+const FEATURE_PRO = {
+  pembelian:{title:"Pembelian & Hutang Supplier", desc:"Stok masuk dan hutang supplier tercatat rapi.", img:"img/pro-pembelian.jpg", features:["Pembelian baru dari supplier","Pilih produk, jumlah, dan harga beli","Stok otomatis bertambah","Bayar tunai atau hutang","Jatuh tempo dan pembayaran sebagian","Ringkasan hutang dan pembelian bulan ini","Detail pembelian dan riwayat pembayaran"]},
+  pengeluaran:{title:"Pengeluaran Toko", desc:"Semua biaya toko tercatat dan mudah dipantau.", img:"img/pro-pengeluaran.jpg", features:["Catat tanggal, kategori, nominal, dan catatan","Kategori gaji, listrik, air, sewa, transport, dan lainnya","Kategori sendiri bila belum tersedia","Filter pengeluaran per bulan","Total bulan dipilih dan total tahun","Edit dan hapus pengeluaran","Masuk ke laporan keuangan"]},
+  pelanggan:{title:"Pelanggan", desc:"Data pelanggan siap dipakai saat transaksi.", img:"img/pro-pelanggan.jpg", features:["Nama, nomor HP/WA, dan alamat pelanggan","Cari pelanggan dengan cepat","Pilih pelanggan saat transaksi","Tambah pelanggan baru dari kasir","Lihat total piutang tiap pelanggan","Edit dan hapus data pelanggan"]},
+  supplier:{title:"Supplier", desc:"Data supplier dan hutangnya dalam satu tempat.", img:"img/pro-supplier.jpg", features:["Nama, nomor HP/WA, dan alamat supplier","Cari supplier dengan cepat","Lihat total hutang tiap supplier","Dipakai langsung saat pembelian","Edit dan hapus data supplier"]},
+  piutang:{title:"Piutang Pelanggan", desc:"Sisa piutang dan jatuh tempo terpantau jelas.", img:"img/pro-piutang.jpg", features:["Total piutang belum lunas","Daftar piutang tiap pelanggan","Status belum lunas dan lewat tempo","Tanggal jatuh tempo","Total, terbayar, dan sisa piutang","Bayar sebagian atau lunas","Metode Tunai, QRIS, Transfer, dan E-wallet"]},
+  laporan:{title:"Laporan", desc:"Omzet, laba, dan arus kas dalam satu laporan.", img:"img/pro-laporan.jpg", features:["Pilih rentang tanggal laporan","Total omzet dan pertumbuhannya","Tren omzet yang bisa digeser","Insight pemilik","Laba rugi dan arus kas masuk","Piutang, pembelian, dan pengeluaran","Per metode pembayaran, kategori, dan produk","Ekspor CSV"]},
+  analisa:{title:"Analisa", desc:"Lihat produk dan waktu penjualan terbaik.", img:"img/pro-analisa.jpg", features:["Statistik penjualan toko","Tren omzet 7 hari terakhir","Jam ramai penjualan","Produk terlaris","Penjualan per kategori","Stok menumpuk yang perlu promo","Stok laris agar tidak kosong","Excel mingguan, bulanan, CSV, dan Excel"]},
+  kategori:{title:"Kategori Tanpa Batas", desc:"Produk tertata rapi dan cepat ditemukan saat kasir.", img:"img/pro-kategori.jpg", features:["Versi Gratis hanya 1 kategori","Pro bisa membuat kategori tanpa batas","Kelompokkan produk menurut jenisnya","Chip kategori di halaman Kasir","Filter produk lebih cepat saat transaksi","Kategori dari impor Excel tetap terpisah","Laporan dan Analisa per kategori"]},
+  insight:{title:"Insight Bisnis", desc:"Skor kesehatan toko dan saran yang bisa langsung dipakai.", img:"img/pro-insight.jpg", features:["Periode 7 hari, 30 hari, atau bulan ini","Skor kesehatan toko","Omzet, laba, transaksi, dan rata-rata belanja","Prioritas minggu ini dan potensi rupiahnya","Tren omzet dan penjualan per kategori","Produk penyumbang laba terbesar","Peta jam ramai","Saran stok hampir habis dan jumlah pesannya","Peringatan modal mati, margin tipis, dan piutang lewat tempo","Evaluasi pelanggan, diskon, pengeluaran, dan keuangan"]}
+};
+function showFeaturePro(page){
+  applyPlayMode();
+  const f = FEATURE_PRO[page];
+  if(!f || isProTier() || kasirBusy()) return false;
+  if(document.querySelector(".modal.open")) return false;
+  const img = document.getElementById("featureProImg");
+  img.src = f.img; img.alt = "Tampilan " + f.title + " Kasir Onga Pro";
+  document.getElementById("featureProTitle").textContent = f.title;
+  document.getElementById("featureProDesc").textContent = f.desc;
+  document.getElementById("featureProList").innerHTML = f.features.map(x=>`<div class="feature-row"><span class="feature-check">✓</span><span>${esc(x)}</span></div>`).join("");
+  document.getElementById("featureTrialBtn").style.display = cicipAvailable() ? "" : "none";
+  document.getElementById("featureSubBtn").style.display = playMode() ? "none" : "";
+  openModal("featureProModal");
+  return true;
+}
+function closeFeaturePro(){ const m = document.getElementById("featureProModal"); if(m) m.classList.remove("open"); }
 let promoMuted = false;
 function kasirBusy(){ return document.body.dataset.page === "kasir" && typeof cart !== "undefined" && cart.length > 0; }
 function showProPromo(reason){
@@ -6694,7 +6835,8 @@ function showProPromo(reason){
   return true;
 }
 function closeProPromo(){ const m = document.getElementById("promoModal"); if(m) m.classList.remove("open"); }
-async function offerUpgrade(){
+async function offerUpgrade(page){
+  if(page && showFeaturePro(page)) return;
   if(showProPromo("gate")) return;
   /* Transaksi kasir sedang berjalan: beri tahu singkat saja,
      jangan mengganggu keranjang dengan pop-up promosi.
@@ -6717,10 +6859,14 @@ function paintHomeTier(){
     el.textContent = "Verifikasi email dulu ›";
   } else if(cicipAvailable()){
     el.className = "home-tier spotlight";
-    el.innerHTML = "<span class=\"ht-main\"><span class=\"ht-title\">Kasir Onga Pro</span><span class=\"ht-sub\">Coba Pro gratis 14 hari. Semua fitur terbuka.</span></span><span class=\"ht-cta\">Coba Gratis</span>";
+    el.setAttribute("aria-label", "Coba Pro gratis 14 hari. Semua fitur terbuka.");
+    const run = "Coba Pro Gratis 14 Hari • Semua Fitur Terbuka • ".repeat(3);
+    el.innerHTML = `<span class="ht-marquee"><span>${run}</span><span aria-hidden="true">${run}</span></span>`;
   } else {
     el.className = "home-tier spotlight";
-    el.innerHTML = "<span class=\"ht-main\"><span class=\"ht-title\">Kasir Onga Pro</span><span class=\"ht-sub\">Semua fitur Pro untuk usaha Anda.</span></span><span class=\"ht-cta\">Lihat Pro</span>";
+    el.setAttribute("aria-label", "Lihat Kasir Onga Pro. Semua fitur Pro untuk usaha Anda.");
+    const run = "Kasir Onga Pro • Semua Fitur Pro untuk Usaha Anda • ".repeat(3);
+    el.innerHTML = `<span class="ht-marquee"><span>${run}</span><span aria-hidden="true">${run}</span></span>`;
   }
 }
 const ADMIN_EMAIL = "knodelta785@gmail.com";
@@ -6734,6 +6880,7 @@ function setWaLink(a, req){
 function renderSub(){
   fmMigrate();
   applyPlayMode();
+  document.body.dataset.tier = tierInfo().tier;
   const info = subInfo();
   const req = DB.settings.subRequest || null;
   const el = document.getElementById("subStatus");
@@ -6818,6 +6965,15 @@ document.getElementById("cicipBtn").addEventListener("click", async ()=>{
 /* Build -89: jalan pintas perpanjang — gulir ke pilihan paket. */
 document.getElementById("subRenewBtn").addEventListener("click", ()=>{ const c = document.querySelector("#subCard .plancard"); if(c) c.scrollIntoView({behavior:"smooth", block:"center"}); });
 document.getElementById("lihatProBtn").addEventListener("click", ()=>{ showProPromo("manual"); });
+document.getElementById("featureX").addEventListener("click", closeFeaturePro);
+document.getElementById("featureLaterBtn").addEventListener("click", ()=>{ promoMuted = true; closeFeaturePro(); });
+document.getElementById("featureProModal").addEventListener("click", e=>{ if(e.target.id === "featureProModal") closeFeaturePro(); });
+document.getElementById("featureSubBtn").addEventListener("click", ()=>{ closeFeaturePro(); gotoPage("langganan"); });
+document.getElementById("featureTrialBtn").addEventListener("click", async ()=>{
+  if(!cicipAvailable()) return;
+  closeFeaturePro();
+  if(await dlgConfirm("Aktifkan Uji Coba Pro gratis 14 hari? Hanya bisa satu kali.", "Aktifkan")) await startCicip();
+});
 document.getElementById("promoX").addEventListener("click", closeProPromo);
 document.getElementById("promoLaterBtn").addEventListener("click", ()=>{ promoMuted = true; closeProPromo(); });
 document.getElementById("promoModal").addEventListener("click", e=>{ if(e.target.id === "promoModal") closeProPromo(); });
