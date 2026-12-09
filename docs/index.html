@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261207-99";
+var APP_BUILD = "20261209-100";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -366,10 +366,13 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .modal .sheet{border-radius:26px 26px 0 0}
 .authgate .box{border:none; border-radius:28px}
 
-/* Build -99: pop-up Pro melayang, tidak menempel tepi bawah layar,
-   agar latar dan cara menutupnya terlihat jelas. */
-#promoModal, #featureProModal{align-items:center; padding:18px 14px calc(18px + env(safe-area-inset-bottom))}
-#promoModal .sheet, #featureProModal .sheet{width:min(100%,560px); max-height:calc(100dvh - 36px - env(safe-area-inset-bottom)); border-radius:28px; box-shadow:0 24px 60px rgba(2,6,23,.28)}
+/* Build -100: pop-up marketing lebih kecil dan melayang lebih jauh dari
+   tepi layar. Border biru berdenyut agar langsung terlihat sebagai
+   pop-up promosi, bukan halaman aplikasi. */
+#promoModal, #featureProModal{align-items:center; padding:30px 22px calc(30px + env(safe-area-inset-bottom))}
+#promoModal .sheet, #featureProModal .sheet{width:min(100%,480px); max-height:min(760px,78dvh); padding:14px; border:3px solid var(--accent); border-radius:26px; box-shadow:0 24px 60px rgba(2,6,23,.32); animation:promoBorderPulse 1.8s ease-in-out infinite}
+@keyframes promoBorderPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent),0 24px 60px rgba(2,6,23,.32)}50%{box-shadow:0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent),0 24px 60px rgba(2,6,23,.32)}}
+@media (prefers-reduced-motion:reduce){#promoModal .sheet, #featureProModal .sheet{animation:none}}
 /* Pop-up promosi Pro (build -88; mockup FigCraft popup-pro-kasir-onga) */
 .promo-head{background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); border-radius:16px; padding:16px; color:#fff; position:relative}
 .promo-head h3{margin:0 40px 4px 0; font-size:20px}
@@ -391,7 +394,7 @@ input,select,textarea{border-radius:14px; border-color:color-mix(in srgb, var(--
 .promo-gallery{margin-top:14px}
 .promo-track{display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:2px}
 .promo-track::-webkit-scrollbar{display:none}
-.promo-slide{flex:0 0 68%; scroll-snap-align:center; margin:0}
+.promo-slide{flex:0 0 62%; scroll-snap-align:center; margin:0}
 .promo-slide img{width:100%; aspect-ratio:.82; object-fit:cover; object-position:top center; display:block; border-radius:14px; border:1px solid var(--border); background:var(--surface)}
 .promo-slide figcaption{padding:8px 2px 0}
 .promo-slide figcaption b{display:block; font-size:13px}
@@ -424,7 +427,7 @@ nav.tabs button .pro-tag{margin-left:auto}
 .feature-gallery{margin-top:14px}
 .feature-track{display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:2px}
 .feature-track::-webkit-scrollbar{display:none}
-.feature-slide{flex:0 0 78%; scroll-snap-align:center; margin:0}
+.feature-slide{flex:0 0 72%; scroll-snap-align:center; margin:0}
 .feature-slide img{display:block; width:100%; aspect-ratio:.82; object-fit:cover; object-position:top center; border-radius:16px; border:1px solid var(--border); background:var(--surface2)}
 .feature-slide figcaption{padding:7px 2px 0; font-size:11.5px; color:var(--muted, #64748b); text-align:center}
 .feature-title{font-size:19px; margin:16px 0 4px}
