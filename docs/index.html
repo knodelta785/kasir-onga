@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#2563eb">
 <script>
 /* Anti-cache: bila ada versi web lebih baru, muat ulang sekali ke versi itu */
-var APP_BUILD = "20261209-101";
+var APP_BUILD = "20261210-102";
 (function(){
   try{
     fetch("version.json?cb=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(v){
@@ -6860,6 +6860,8 @@ function maybeStartupProPromo(){
   const gate = document.getElementById("authGate");
   if(gate && gate.classList.contains("show")) return;
   if(subInfo().state !== "free"){ startupPromoDone = true; return; }
+  /* Build -102: beri jeda sekitar 7 detik setelah aplikasi dibuka
+     sebelum pop-up marketing muncul. */
   startupPromoTimer = setTimeout(()=>{
     startupPromoTimer = 0;
     if(startupPromoDone) return;
@@ -6873,7 +6875,7 @@ function maybeStartupProPromo(){
     }
     if(showProPromo("startup")) startupPromoDone = true;
     else if(++startupPromoTries <= 20) maybeStartupProPromo();
-  }, 600);
+  }, 7000);
 }
 function kasirBusy(){ return document.body.dataset.page === "kasir" && typeof cart !== "undefined" && cart.length > 0; }
 function showProPromo(reason){
